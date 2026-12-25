@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La mia voce</title>
+<meta name="claude:search" content="Pagina per registrare con il microfono la propria voce, parola per parola: numeri, frasi e nomi dei cibi, in italiano o in inglese. I giochi usano poi queste registrazioni al posto della voce sintetica. Le registrazioni restano sul dispositivo.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3a2414">
+<link rel="icon" href="assets/icon-192.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; background: #2b1648; color: #fff;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; font-weight: 700;
+  }
+  main { max-width: 680px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 14px 40px; }
+  header { display: flex; align-items: center; gap: 12px; }
+  h1 { margin: 0; font-size: clamp(26px, 6vw, 40px); color: #ffd83a; flex: 1; }
+  h2 { margin: 26px 0 8px; font-size: 20px; color: #ffd83a; }
+  p { margin: 10px 0; font-weight: 400; line-height: 1.45; }
+  a.home, .seg button, .row button {
+    border: 0; font: inherit; color: #fff; cursor: pointer; text-decoration: none;
+    background: rgba(255, 255, 255, .14); border-radius: 999px;
+  }
+  a.home { width: 46px; height: 46px; line-height: 46px; text-align: center; font-size: 22px; flex: none; }
+  .seg { display: flex; gap: 8px; margin: 14px 0 4px; }
+  .seg button { padding: .5em 1.2em; font-size: 18px; }
+  .seg button.sel { background: #f0700a; box-shadow: inset 0 0 0 3px #ffd83a; }
+  .count { font-weight: 700; color: #ffd83a; }
+  .msg { background: #a3241f; padding: 10px 14px; border-radius: 14px; }
+  .msg:empty { display: none; }
+  .row {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 16px; margin: 6px 0;
+    border-radius: 18px; background: rgba(255, 255, 255, .08); border-left: 6px solid transparent;
+  }
+  .row.done { border-left-color: #4fd26b; }
+  .row .say { flex: 1; font-size: 20px; }
+  .row .say small { display: block; font-weight: 400; font-size: 13px; opacity: .7; }
+  .row button { width: 50px; height: 50px; font-size: 22px; flex: none; padding: 0; }
+  .row button.rec { background: #d6151d; }
+  .row button.rec.on { background: #fff; animation: pulse .7s infinite alternate; }
+  .row button[hidden] { display: none; }
+  @keyframes pulse { to { box-shadow: 0 0 0 8px rgba(255, 60, 60, .5); } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="home" href="index.html" aria-label="Tutti i giochi">🏠</a>
+    <h1>🎙️ La mia voce</h1>
+  </header>
+  <p>Registra le parole con la tua voce: i giochi le useranno al posto della voce del telefono. Tocca il pulsante rosso, di' la parola, e toccalo di nuovo per fermare.</p>
+  <p>Le registrazioni restano <b>solo su questo dispositivo</b>: non vengono caricate online. Quello che non registri continua a essere detto dalla voce del telefono.</p>
+  <div class="seg" id="langs"></div>
+  <p class="count" id="count"></p>
+  <p class="msg" id="msg" role="alert"></p>
+  <div id="list"></div>
+</main>
+
+<script src="voce.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const LANGS = [['it', 'Italiano'], ['en', 'English']];
+  let lang = 'it';
+  try { if ((localStorage.getItem('franci-voce') || '').startsWith('en')) lang = 'en'; } catch (e) {}
+
+  const NUM = {
+    it: ['uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci', 'undici', 'dodici', 'tredici', 'quattordici', 'quindici', 'sedici', 'diciassette', 'diciotto', 'diciannove', 'venti'],
+    en: ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'],
+  };
+  const PHRASES = [
+    ['voglio', { it: 'Voglio…', en: 'I want…' }, 'Il mostro lo dice prima del numero'],
+    ['gnam',   { it: 'Gnam! Grazie!', en: 'Yum! Thank you!' }, 'Quando ha finito di mangiare'],
+    ['bleah',  { it: 'Bleah!', en: 'Yuck!' }, 'Quando riceve il cibo sbagliato'],
+    ['puzza',  { it: 'Bleah! Che puzza!', en: 'Yuck! So smelly!' }, 'Quando riceve il calzino'],
+  ];
+  function sections() {
+    return [
+      ['Numeri da 1 a 10', NUM[lang].slice(0, 10).map((w, i) => ['n' + (i + 1), (i + 1) + ' — ' + w, ''])],
+      ['Frasi del mostro', PHRASES.map(([id, t, note]) => [id, t[lang], note])],
+      ['Cibi del mostro', Voce.FOODS.flatMap(f => [[f.id + '_1', f[lang][0], 'uno solo'], [f.id + '_n', f[lang][1], 'tanti (dopo il numero)']])],
+      ['Numeri da 11 a 20 (per il gioco della frutta)', NUM[lang].slice(10).map((w, i) => ['n' + (i + 11), (i + 11) + ' — ' + w, ''])],
+    ];
+  }
+
+  // ---------- Registrazione ----------
+  let stream = null, rec = null, recBtn = null, stopTimer = 0;
+  async function toggle(id, btn) {
+    $('msg').textContent = '';
+    if (rec) { const mine = recBtn === btn; finish(); if (mine) return; }
+    try {
+      if (!stream) stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e) {
+      $('msg').textContent = 'Non riesco a usare il microfono. Consenti il microfono per questa pagina nelle impostazioni del browser e riprova.';
+      return;
+    }
+    const chunks = [], r = new MediaRecorder(stream);
+    r.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    r.onstop = async () => {
+      try {
+        const raw = await new Blob(chunks, { type: r.mimeType }).arrayBuffer();
+        const decoded = await Voce.ctx().decodeAudioData(raw);
+        const ok = await Voce.save(lang, id, decoded.getChannelData(0).slice(), decoded.sampleRate);
+        if (!ok) $('msg').textContent = 'Non ho sentito niente: riprova parlando più vicino al microfono.';
+        else Voce.play(lang, [id]);
+      } catch (e) {
+        $('msg').textContent = 'La registrazione non è riuscita. Riprova.';
+      }
+      render();
+    };
+    rec = r; recBtn = btn;
+    btn.classList.add('on'); btn.textContent = '⏹';
+    r.start();
+    stopTimer = setTimeout(finish, 5000);     // si ferma da sola dopo 5 secondi
+  }
+  function finish() {
+    clearTimeout(stopTimer);
+    if (!rec) return;
+    const r = rec; rec = null; recBtn = null;
+    try { r.stop(); } catch (e) {}
+  }
+
+  // ---------- Elenco ----------
+  function render() {
+    const langs = $('langs');
+    langs.innerHTML = '';
+    for (const [code, label] of LANGS) {
+      const b = document.createElement('button');
+      b.textContent = label; b.className = code === lang ? 'sel' : '';
+      b.onclick = () => { finish(); lang = code; render(); };
+      langs.appendChild(b);
+    }
+    const list = $('list');
+    list.innerHTML = '';
+    let done = 0, total = 0;
+    for (const [title, items] of sections()) {
+      const h = document.createElement('h2'); h.textContent = title; list.appendChild(h);
+      for (const [id, text, note] of items) {
+        total++;
+        const has = Voce.has(lang, id);
+        if (has) done++;
+        const row = document.createElement('div'); row.className = 'row' + (has ? ' done' : '');
+        const say = document.createElement('div'); say.className = 'say'; say.textContent = text;
+        if (note) { const s = document.createElement('small'); s.textContent = note; say.appendChild(s); }
+        const play = document.createElement('button'); play.textContent = '▶'; play.hidden = !has;
+        play.setAttribute('aria-label', 'Ascolta: ' + text);
+        play.onclick = () => Voce.play(lang, [id]);
+        const del = document.createElement('button'); del.textContent = '🗑'; del.hidden = !has;
+        del.setAttribute('aria-label', 'Cancella: ' + text);
+        del.onclick = async () => { await Voce.remove(lang, id); render(); };
+        const r = document.createElement('button'); r.className = 'rec'; r.textContent = '🎙';
+        r.setAttribute('aria-label', 'Registra: ' + text);
+        r.onclick = () => toggle(id, r);
+        row.append(say, play, del, r);
+        list.appendChild(row);
+      }
+    }
+    $('count').textContent = 'Registrate: ' + done + ' su ' + total;
+  }
+
+  if (!navigator.mediaDevices || !window.MediaRecorder) {
+    $('msg').textContent = 'Questo browser non permette di registrare dal microfono.';
+  }
+  Voce.ready.then(render);
+  render();
+})();
+</script>
+</body>
+</html>

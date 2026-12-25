@@ -147,6 +147,7 @@
   <div class="panel">
     <p>Voce</p>
     <div class="seg" id="voices"></div>
+    <a class="alt" href="voce.html">🎙️ Registra la mia voce</a>
     <p>Numeri fino a</p>
     <div class="seg" id="maxes"></div>
   </div>
@@ -161,6 +162,7 @@
   <a class="alt" href="index.html">🏠 Tutti i giochi</a>
 </div>
 
+<script src="voce.js"></script>
 <script>
 (() => {
   'use strict';
@@ -168,24 +170,7 @@
   // ---------- Impostazioni facili da cambiare ----------
   const ROUNDS = 8;                // richieste del mostro in una partita
   const TRAY_SIZE = 6;             // cibi diversi sul tavolo
-  // one/many: come si dice in italiano e in inglese (li legge la voce)
-  const FOODS = [
-    { img: 'assets/apple.png',             it: ['una mela', 'mele'],                         en: ['an apple', 'apples'] },
-    { img: 'assets/banana.png',            it: ['una banana', 'banane'],                     en: ['a banana', 'bananas'] },
-    { img: 'assets/orange.png',            it: ["un'arancia", 'arance'],                     en: ['an orange', 'oranges'] },
-    { img: 'assets/strawberry.png',        it: ['una fragola', 'fragole'],                   en: ['a strawberry', 'strawberries'] },
-    { img: 'assets/watermelon.png',        it: ["un'anguria", 'angurie'],                    en: ['a watermelon', 'watermelons'] },
-    { img: 'assets/pineapple.png',         it: ['un ananas', 'ananas'],                      en: ['a pineapple', 'pineapples'] },
-    { img: 'assets/mostro/carota.png',     it: ['una carota', 'carote'],                     en: ['a carrot', 'carrots'] },
-    { img: 'assets/mostro/biscotto.png',   it: ['un biscotto', 'biscotti'],                  en: ['a cookie', 'cookies'] },
-    { img: 'assets/mostro/formaggio.png',  it: ['un pezzo di formaggio', 'pezzi di formaggio'], en: ['a piece of cheese', 'pieces of cheese'] },
-    { img: 'assets/mostro/pizza.png',      it: ['una fetta di pizza', 'fette di pizza'],     en: ['a slice of pizza', 'slices of pizza'] },
-    { img: 'assets/mostro/gelato.png',     it: ['un gelato', 'gelati'],                      en: ['an ice cream', 'ice creams'] },
-    { img: 'assets/mostro/panino.png',     it: ['un panino', 'panini'],                      en: ['a sandwich', 'sandwiches'] },
-    { img: 'assets/mostro/ciambella.png',  it: ['una ciambella', 'ciambelle'],               en: ['a donut', 'donuts'] },
-    { img: 'assets/mostro/broccolo.png',   it: ['un broccolo', 'broccoli'],                  en: ['a piece of broccoli', 'pieces of broccoli'] },
-    { img: 'assets/mostro/uovo.png',       it: ['un uovo', 'uova'],                          en: ['an egg', 'eggs'] },
-  ];
+  const FOODS = Voce.FOODS;        // l'elenco dei cibi è in voce.js
   const SOCK = { img: 'assets/mostro/calzino.png', sock: true };   // lo scherzo: non lo vuole mai
   const WORDS = {
     it: { want: 'Voglio', yum: 'Gnam! Grazie!', yuck: 'Bleah!', sock: 'Bleah! Che puzza!' },
@@ -224,8 +209,9 @@
   let voiceLang = store.get('franci-voce');
   if (!VOICES.some(v => v[0] === voiceLang)) voiceLang = 'it-IT';
   const lang = () => (voiceLang.startsWith('en') ? 'en' : 'it');
-  function say(text) {
+  function say(text, ids) {   // ids: i pezzi registrati con la propria voce, se ci sono
     if (muted || !voiceLang) return;
+    if (window.Voce) { if (ids && Voce.play(voiceLang.slice(0, 2), ids)) { try { speechSynthesis.cancel(); } catch (e) {} return; } Voce.stop(); }
     try {
       const synth = window.speechSynthesis;
       if (!synth) return;
@@ -271,7 +257,8 @@
 
   function request() {
     const w = WORDS[lang()], names = target[lang()];
-    say(w.want + ' ' + (need === 1 ? names[0] : need + ' ' + names[1]) + '!');
+    say(w.want + ' ' + (need === 1 ? names[0] : need + ' ' + names[1]) + '!',
+        need === 1 ? ['voglio', target.id + '_1'] : ['voglio', 'n' + need, target.id + '_n']);
   }
 
   function newRound() {
@@ -393,7 +380,7 @@
   function refuse(d) {
     pose('bleah', 'shake', 1000);
     sfx.yuck();
-    say(d.food.sock ? WORDS[lang()].sock : WORDS[lang()].yuck);
+    say(d.food.sock ? WORDS[lang()].sock : WORDS[lang()].yuck, [d.food.sock ? 'puzza' : 'bleah']);
     sendBack(d, true);
     scheduleHint(HINT_AFTER_MISTAKE);
   }
@@ -409,7 +396,7 @@
     const slot = $('slots').children[eaten - 1];
     if (slot) slot.classList.add('on');
     sfx.chomp();
-    say(eaten);
+    say(eaten, ['n' + eaten]);
 
     if (eaten < need) { pose('sorriso', 'chew', 950); scheduleHint(HINT_IDLE); return; }
 
@@ -421,7 +408,7 @@
       round++; drawMeter();
       pose('felice', 'jump');
       sfx.win(); stars(m);
-      say(WORDS[lang()].yum);
+      say(WORDS[lang()].yum, ['gnam']);
     }, 800);
     setTimeout(() => {
       if (!playing) return;
@@ -470,7 +457,7 @@
   }
   segment('voices', VOICES, () => voiceLang, v => {
     voiceLang = v; store.set('franci-voce', v);
-    say(v.startsWith('en') ? 'One, two, three!' : 'Uno, due, tre!');
+    say(v.startsWith('en') ? 'One, two, three!' : 'Uno, due, tre!', ['n1', 'n2', 'n3']);
   });
   segment('maxes', MAXES.map(n => [n, String(n)]), () => maxN, v => { maxN = v; store.set('franci-mostro-max', v); });
 

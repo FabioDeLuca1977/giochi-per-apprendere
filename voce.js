@@ -1,0 +1,116 @@
+// Voce registrata: le registrazioni restano solo su questo dispositivo (IndexedDB),
+// non vengono mai caricate online. Usato dai giochi e dalla pagina voce.html.
+(() => {
+  'use strict';
+
+  // I cibi del mostro: one/many = come si dice in italiano e in inglese
+  const FOODS = [
+    { id: 'mela',      img: 'assets/apple.png',            it: ['una mela', 'mele'],                            en: ['an apple', 'apples'] },
+    { id: 'banana',    img: 'assets/banana.png',           it: ['una banana', 'banane'],                        en: ['a banana', 'bananas'] },
+    { id: 'arancia',   img: 'assets/orange.png',           it: ["un'arancia", 'arance'],                        en: ['an orange', 'oranges'] },
+    { id: 'fragola',   img: 'assets/strawberry.png',       it: ['una fragola', 'fragole'],                      en: ['a strawberry', 'strawberries'] },
+    { id: 'anguria',   img: 'assets/watermelon.png',       it: ["un'anguria", 'angurie'],                       en: ['a watermelon', 'watermelons'] },
+    { id: 'ananas',    img: 'assets/pineapple.png',        it: ['un ananas', 'ananas'],                         en: ['a pineapple', 'pineapples'] },
+    { id: 'carota',    img: 'assets/mostro/carota.png',    it: ['una carota', 'carote'],                        en: ['a carrot', 'carrots'] },
+    { id: 'biscotto',  img: 'assets/mostro/biscotto.png',  it: ['un biscotto', 'biscotti'],                     en: ['a cookie', 'cookies'] },
+    { id: 'formaggio', img: 'assets/mostro/formaggio.png', it: ['un pezzo di formaggio', 'pezzi di formaggio'], en: ['a piece of cheese', 'pieces of cheese'] },
+    { id: 'pizza',     img: 'assets/mostro/pizza.png',     it: ['una fetta di pizza', 'fette di pizza'],        en: ['a slice of pizza', 'slices of pizza'] },
+    { id: 'gelato',    img: 'assets/mostro/gelato.png',    it: ['un gelato', 'gelati'],                         en: ['an ice cream', 'ice creams'] },
+    { id: 'panino',    img: 'assets/mostro/panino.png',    it: ['un panino', 'panini'],                         en: ['a sandwich', 'sandwiches'] },
+    { id: 'ciambella', img: 'assets/mostro/ciambella.png', it: ['una ciambella', 'ciambelle'],                  en: ['a donut', 'donuts'] },
+    { id: 'broccolo',  img: 'assets/mostro/broccolo.png',  it: ['un broccolo', 'broccoli'],                     en: ['a piece of broccoli', 'pieces of broccoli'] },
+    { id: 'uovo',      img: 'assets/mostro/uovo.png',      it: ['un uovo', 'uova'],                             en: ['an egg', 'eggs'] },
+  ];
+
+  const DB = 'franci-voce', STORE = 'clips';
+  function open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open(DB, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  async function tx(mode, fn) {
+    const db = await open();
+    return new Promise((res, rej) => {
+      const t = db.transaction(STORE, mode), rq = fn(t.objectStore(STORE));
+      t.oncomplete = () => { db.close(); res(rq && rq.result); };
+      t.onerror = () => { db.close(); rej(t.error); };
+    });
+  }
+
+  let ac = null;
+  function ctx() {
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+    return ac;
+  }
+  window.addEventListener('pointerdown', ctx, { capture: true });
+
+  const buffers = new Map();   // "it:n3" -> AudioBuffer
+  let playing = [];
+
+  function toBuffer(f32, rate) {
+    const b = ctx().createBuffer(1, f32.length, rate);
+    b.getChannelData(0).set(f32);
+    return b;
+  }
+  const ready = (async () => {
+    try {
+      const keys = await tx('readonly', s => s.getAllKeys());
+      const vals = await tx('readonly', s => s.getAll());
+      if (!keys.length || !ctx()) return;
+      keys.forEach((k, i) => { try { buffers.set(k, toBuffer(new Float32Array(vals[i].data), vals[i].rate)); } catch (e) {} });
+    } catch (e) {}
+  })();
+
+  function stop() {
+    for (const s of playing) { try { s.stop(); } catch (e) {} }
+    playing = [];
+  }
+  // Riproduce i pezzi uno dopo l'altro. Torna false se ne manca anche solo uno.
+  function play(lang, ids) {
+    const list = ids.map(id => buffers.get(lang + ':' + id));
+    if (!list.length || list.some(b => !b) || !ctx()) return false;
+    stop();
+    let t = ac.currentTime + 0.03;
+    for (const b of list) {
+      const src = ac.createBufferSource();
+      src.buffer = b; src.connect(ac.destination); src.start(t);
+      t += b.duration + 0.04;
+      playing.push(src);
+    }
+    return true;
+  }
+
+  // Toglie il silenzio prima e dopo e porta il volume a un livello uniforme
+  function clean(f32, rate) {
+    let peak = 0;
+    for (let i = 0; i < f32.length; i++) peak = Math.max(peak, Math.abs(f32[i]));
+    if (peak < 0.01) return null;                      // non si è sentito niente
+    const thr = Math.max(0.012, peak * 0.07), pad = Math.floor(rate * 0.06);
+    let a = 0, b = f32.length - 1;
+    while (a < b && Math.abs(f32[a]) < thr) a++;
+    while (b > a && Math.abs(f32[b]) < thr) b--;
+    a = Math.max(0, a - pad); b = Math.min(f32.length - 1, b + pad);
+    const out = f32.slice(a, b + 1), gain = 0.9 / peak, fade = Math.min(out.length >> 1, Math.floor(rate * 0.01));
+    for (let i = 0; i < out.length; i++) out[i] *= gain;
+    for (let i = 0; i < fade; i++) { out[i] *= i / fade; out[out.length - 1 - i] *= i / fade; }
+    return out;
+  }
+
+  async function save(lang, id, f32, rate) {
+    const out = clean(f32, rate);
+    if (!out) return false;
+    await tx('readwrite', s => s.put({ data: out.buffer, rate }, lang + ':' + id));
+    buffers.set(lang + ':' + id, toBuffer(out, rate));
+    return true;
+  }
+  async function remove(lang, id) {
+    await tx('readwrite', s => s.delete(lang + ':' + id));
+    buffers.delete(lang + ':' + id);
+  }
+
+  window.Voce = { FOODS, ready, play, stop, save, remove, ctx, has: (lang, id) => buffers.has(lang + ':' + id) };
+})();

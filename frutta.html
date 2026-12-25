@@ -146,6 +146,7 @@
     <div class="seg" id="durations"></div>
     <p>Voce che conta</p>
     <div class="seg" id="voices"></div>
+    <a class="alt" href="voce.html">🎙️ Registra la mia voce</a>
   </div>
   <div class="panel">
     <p>Da non tagliare</p>
@@ -165,6 +166,7 @@
   <a class="alt" href="index.html">🏠 Tutti i giochi</a>
 </div>
 
+<script src="voce.js"></script>
 <script>
 (() => {
   'use strict';
@@ -251,8 +253,9 @@
   const VOICES = [['', 'Spenta'], ['it-IT', 'Italiano'], ['en-GB', 'English']];
   let voiceLang = store.get('franci-voce');
   if (!VOICES.some(v => v[0] === voiceLang)) voiceLang = 'it-IT';
-  function say(text) {
+  function say(text, ids) {   // ids: i pezzi registrati con la propria voce, se ci sono
     if (muted || !voiceLang) return;
+    if (window.Voce) { if (ids && Voce.play(voiceLang.slice(0, 2), ids)) { try { speechSynthesis.cancel(); } catch (e) {} return; } Voce.stop(); }
     try {
       const synth = window.speechSynthesis;
       if (!synth) return;
@@ -395,7 +398,7 @@
       const a = rand(0, 6.28), s = rand(U * 1.2, U * 4);
       drops.push({ x: o.x, y: o.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - U, r: rand(3, 8), color: JUICE[o.kind.splash], age: 0 });
     }
-    score++; scoreEl.textContent = score; say(score);
+    score++; scoreEl.textContent = score; say(score, ['n' + score]);
     p.combo = (t - p.lastHit < 0.35) ? p.combo + 1 : 1;
     p.lastHit = t; p.cx = o.x; p.cy = o.y;
     sfx.slice();
@@ -413,7 +416,7 @@
 
   function closeCombo(p) {
     if (p.combo >= 3) {
-      score += p.combo; scoreEl.textContent = score; say(score);
+      score += p.combo; scoreEl.textContent = score; say(score, ['n' + score]);
       texts.push({ text: 'Combo x' + p.combo + '!  +' + p.combo, x: p.cx, y: p.cy, age: 0 });
       sfx.combo(p.combo);
     }
@@ -518,7 +521,7 @@
       b.textContent = label;
       b.onclick = () => {
         voiceLang = lang; store.set('franci-voce', lang);
-        say(lang.startsWith('en') ? 'One, two, three!' : 'Uno, due, tre!');   // prova della voce
+        say(lang.startsWith('en') ? 'One, two, three!' : 'Uno, due, tre!', ['n1', 'n2', 'n3']);   // prova della voce
         renderVoices();
       };
       box.appendChild(b);
