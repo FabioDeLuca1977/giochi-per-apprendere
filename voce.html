@@ -28,6 +28,10 @@
   .seg button { padding: .5em 1.2em; font-size: 18px; }
   .seg button.sel { background: #f0700a; box-shadow: inset 0 0 0 3px #ffd83a; }
   .count { font-weight: 700; color: #ffd83a; }
+  .import { display: inline-block; padding: .55em 1.2em; border-radius: 999px; background: rgba(255, 255, 255, .14); cursor: pointer; font-size: 18px; }
+  .ok { background: #1f7a3a; padding: 10px 14px; border-radius: 14px; }
+  .ok:empty { display: none; }
+  details { margin: 10px 0; font-weight: 400; } summary { cursor: pointer; font-weight: 700; } code { background: rgba(255, 255, 255, .14); padding: 1px 6px; border-radius: 6px; }
   .msg { background: #a3241f; padding: 10px 14px; border-radius: 14px; }
   .msg:empty { display: none; }
   .row {
@@ -53,6 +57,12 @@
   <p>Registra le parole con la tua voce: i giochi le useranno al posto della voce del telefono. Tocca il pulsante rosso, di' la parola, e toccalo di nuovo per fermare.</p>
   <p>Le registrazioni restano <b>solo su questo dispositivo</b>: non vengono caricate online. Quello che non registri continua a essere detto dalla voce del telefono.</p>
   <div class="seg" id="langs"></div>
+  <details>
+    <summary>Ho già dei file audio con la mia voce</summary>
+    <p>Puoi caricare file già pronti (mp3, wav, m4a) invece di registrare. Il nome del file dice quale parola è: lingua, trattino basso, codice. Per esempio <code>it_n3.mp3</code> è il numero 3, <code>it_voglio.mp3</code> è «Voglio…», <code>it_mela_1.mp3</code> è «una mela» e <code>it_mela_n.mp3</code> è «mele». Puoi sceglierne tanti insieme.</p>
+    <label class="import">📂 Carica file audio<input type="file" id="importFiles" accept="audio/*,.mp3,.wav,.m4a,.ogg" multiple hidden></label>
+  </details>
+  <p class="ok" id="ok" role="status"></p>
   <p class="count" id="count"></p>
   <p class="msg" id="msg" role="alert"></p>
   <div id="list"></div>
@@ -163,6 +173,29 @@
     }
     $('count').textContent = 'Registrate: ' + done + ' su ' + total;
   }
+
+  // ---------- File già pronti ----------
+  $('importFiles').onchange = async e => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    $('msg').textContent = ''; $('ok').textContent = '';
+    const known = new Set();
+    for (const l of ['it', 'en']) { const keep = lang; lang = l; for (const [, items] of sections()) for (const [id] of items) known.add(l + ':' + id); lang = keep; }
+    let done = 0; const bad = [];
+    for (const f of files) {
+      const m = /^(it|en)[_-](.+?)\.[a-z0-9]+$/i.exec(f.name);
+      const key = m && m[1].toLowerCase() + ':' + m[2].toLowerCase();
+      if (!key || !known.has(key)) { bad.push(f.name); continue; }
+      try {
+        const decoded = await Voce.ctx().decodeAudioData(await f.arrayBuffer());
+        const [l, id] = key.split(':');
+        if (await Voce.save(l, id, decoded.getChannelData(0).slice(), decoded.sampleRate)) done++; else bad.push(f.name);
+      } catch (err) { bad.push(f.name); }
+    }
+    if (done) $('ok').textContent = 'File caricati: ' + done + '.';
+    if (bad.length) $('msg').textContent = 'Non caricati (nome non riconosciuto o audio non leggibile): ' + bad.join(', ');
+    render();
+  };
 
   if (!navigator.mediaDevices || !window.MediaRecorder) {
     $('msg').textContent = 'Questo browser non permette di registrare dal microfono.';
