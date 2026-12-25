@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>La pista delle biglie</title>
+<meta name="claude:search" content="Gioco per bambini in cui si disegna una pista col dito su un foglio a quadretti: una biglia ci rotola sopra per gravità e deve arrivare alla bandierina, raccogliendo le stelle. Otto piste con ostacoli via via più difficili. Gioco di fisica e disegno, draw a line puzzle.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3a2414">
+<link rel="apple-touch-icon" href="assets/icon-apple.png">
+<link rel="icon" href="assets/icon-192.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #fdf8e8;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; font-weight: 900; color: #fff;
+    user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  .hud {
+    position: fixed; top: 0; left: 0; right: 0; height: calc(64px + env(safe-area-inset-top)); z-index: 3;
+    padding: env(safe-area-inset-top) 10px 0; display: flex; align-items: center; gap: 8px;
+    background: #1f8fd6; box-shadow: 0 4px 0 #156aa3;
+  }
+  .hud a, .hud button {
+    border: 0; font: inherit; color: #fff; cursor: pointer; text-decoration: none; flex: none;
+    background: rgba(0, 0, 0, .25); border-radius: 999px; height: 46px; min-width: 46px; padding: 0 12px;
+    font-size: 22px; line-height: 46px; text-align: center;
+  }
+  .hud button:active { transform: scale(.93); }
+  .hud .title { flex: 1; font-size: clamp(16px, 4vw, 24px); text-shadow: 0 2px 0 rgba(0, 0, 0, .3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hud #go { background: #3cc24f; box-shadow: 0 4px 0 #23832f; font-size: 20px; padding: 0 18px; }
+  .hud #go.pulse { animation: pulse .8s infinite alternate; }
+  @keyframes pulse { to { transform: scale(1.1); box-shadow: 0 4px 0 #23832f, 0 0 0 8px rgba(60, 194, 79, .35); } }
+  canvas {
+    position: fixed; left: 0; right: 0; bottom: 0; top: calc(64px + env(safe-area-inset-top)); display: block;
+    width: 100%; height: calc(100% - 64px - env(safe-area-inset-top)); cursor: crosshair;
+    /* foglio a quadretti */
+    background-color: #fdf8e8;
+    background-image: linear-gradient(rgba(60, 130, 200, .18) 1px, transparent 1px), linear-gradient(90deg, rgba(60, 130, 200, .18) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .screen {
+    position: fixed; inset: 0; z-index: 10; display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2.4vh; padding: 20px; text-align: center; background: rgba(12, 50, 90, .78);
+  }
+  .screen.on { display: flex; }
+  h1 {
+    margin: 0; font-size: clamp(34px, 8vw, 76px); line-height: 1.02; color: #ffd83a;
+    -webkit-text-stroke: 2px #0d4c7a; text-shadow: 0 6px 0 #0d4c7a, 0 10px 18px rgba(0, 0, 0, .5);
+  }
+  .screen p { margin: 0; font-size: clamp(18px, 3.6vw, 28px); text-shadow: 0 2px 0 rgba(0, 0, 0, .5); }
+  .stars { display: flex; gap: 8px; min-height: 60px; }
+  .stars img { height: 60px; filter: grayscale(1) brightness(.5); opacity: .6; }
+  .stars img.on { filter: none; opacity: 1; animation: pop .4s backwards; }
+  @keyframes pop { from { transform: scale(0) rotate(-90deg); } 70% { transform: scale(1.25); } }
+  .play {
+    border: 0; cursor: pointer; font: inherit; color: #fff; font-size: clamp(26px, 5.5vw, 44px);
+    padding: .45em 1.5em; border-radius: 999px; background: linear-gradient(#ff9a2e, #f0600a);
+    box-shadow: 0 7px 0 #a63c00, 0 14px 22px rgba(0, 0, 0, .45); text-shadow: 0 3px 0 rgba(0, 0, 0, .3);
+  }
+  .play:active { transform: translateY(5px); box-shadow: 0 2px 0 #a63c00; }
+  .alt {
+    border: 0; cursor: pointer; font: inherit; color: #fff; font-size: clamp(17px, 3.2vw, 24px); text-decoration: none; display: inline-block;
+    padding: .5em 1.1em; border-radius: 999px; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35);
+  }
+  .conf { position: fixed; top: -24px; z-index: 11; width: 12px; height: 18px; border-radius: 3px; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translate(var(--sx), 112vh) rotate(900deg); } }
+</style>
+</head>
+<body>
+
+<div class="hud">
+  <a href="index.html" aria-label="Tutti i giochi">🏠</a>
+  <div class="title" id="title">Pista 1</div>
+  <button id="erase" aria-label="Cancella le linee">🧽</button>
+  <button id="go">▶ Via!</button>
+</div>
+<canvas id="c"></canvas>
+
+<div class="screen on" id="start">
+  <h1>La pista delle biglie</h1>
+  <p>Disegna la pista col dito,<br>poi premi <b>Via!</b> e porta la biglia alla bandierina 🚩</p>
+  <button class="play" id="btnStart">Gioca</button>
+  <button class="alt" id="btnRestart" hidden>Ricomincia dalla pista 1</button>
+  <a class="alt" href="index.html">🏠 Tutti i giochi</a>
+</div>
+
+<div class="screen" id="win">
+  <h1 id="winTitle">Bravo Franci!</h1>
+  <div class="stars" id="winStars"></div>
+  <button class="play" id="btnNext">Avanti ▶</button>
+  <button class="alt" id="btnReplay">↺ Rifai questa pista</button>
+  <a class="alt" href="index.html">🏠 Tutti i giochi</a>
+</div>
+
+<script src="voce.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  // ---------- Le piste: posizioni in frazioni dello schermo (0 = sinistra/alto, 1 = destra/basso) ----------
+  // start: dove parte la biglia · flag: la bandierina · stars: le stelle · walls: muri [x1, y1, x2, y2]
+  const LEVELS = [
+    { start: [.15, .14], flag: [.85, .86], stars: [[.5, .52]] },
+    { start: [.85, .14], flag: [.15, .86], stars: [[.62, .4], [.36, .66]] },
+    { start: [.5, .12],  flag: [.86, .86], stars: [[.3, .45], [.6, .7]] },
+    { start: [.12, .12], flag: [.88, .88], stars: [[.3, .3], [.68, .6]], walls: [[.47, .38, .47, .8]] },
+    { start: [.88, .12], flag: [.5, .9],   stars: [[.2, .5], [.3, .78]], walls: [[.34, .52, .8, .52]] },
+    { start: [.12, .1],  flag: [.12, .9],  stars: [[.75, .4], [.6, .75]], walls: [[0, .5, .62, .5]] },
+    { start: [.1, .1],   flag: [.9, .9],   stars: [[.35, .28], [.5, .5], [.65, .75]], walls: [[.35, .4, .35, 1], [.65, 0, .65, .62]] },
+    { start: [.5, .1],   flag: [.5, .92],  stars: [[.15, .5], [.85, .5], [.5, .72]], walls: [[.3, .34, .7, .34], [.3, .34, .3, .6], [.7, .34, .7, .6]] },
+  ];
+  const CRAYONS = ['#e8433a', '#f08a1c', '#2fa84f', '#7b4bd6', '#1f8fd6', '#e24fa5'];
+
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+  const starImg = new Image(); starImg.src = 'assets/star.png';
+
+  // ---------- Audio ----------
+  let ac = null;
+  const muted = () => store.get('franci-muto') === '1';
+  function audio() {
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (ac && ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function tone(freq, to, dur, vol, type, delay) {
+    if (muted() || !audio()) return;
+    const t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0); o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur);
+  }
+  const sfx = {
+    go()   { tone(300, 600, 0.15, 0.15, 'triangle'); },
+    star(n) { tone(660 * Math.pow(1.19, n), 990 * Math.pow(1.19, n), 0.18, 0.18, 'triangle'); },
+    tock(v) { tone(180, 90, 0.06, Math.min(0.25, v), 'square'); },
+    oops() { tone(300, 120, 0.4, 0.18, 'sawtooth'); },
+    win()  { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.2, 0.16, 'triangle', i * 0.11)); },
+  };
+  // la voce conta le stelle: la tua se registrata, altrimenti quella del telefono
+  function say(text, ids) {
+    const lang = store.get('franci-voce') === null ? 'it-IT' : store.get('franci-voce');
+    if (muted() || !lang) return;
+    if (window.Voce) { if (ids && Voce.play(lang.slice(0, 2), ids)) return; Voce.stop(); }
+    try {
+      const u = new SpeechSynthesisUtterance(String(text));
+      u.lang = lang; speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  // ---------- Canvas ----------
+  const canvas = $('c'), ctx = canvas.getContext('2d');
+  let W = 0, H = 0, R = 20, oldW = 0, oldH = 0;
+  function resize() {
+    const box = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!box.width || !box.height) return;
+    W = box.width; H = box.height;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    R = Math.max(13, Math.min(W, H) * 0.035);
+    if (oldW && (oldW !== W || oldH !== H)) {            // schermo ruotato: le linee disegnate seguono
+      for (const s of strokes) for (const p of s.pts) { p.x *= W / oldW; p.y *= H / oldH; }
+      if (!running) placeBall();
+    }
+    oldW = W; oldH = H;
+  }
+  window.addEventListener('resize', resize);
+
+  // ---------- Stato ----------
+  let level = Math.min(LEVELS.length - 1, Math.max(0, parseInt(store.get('franci-biglie-pista'), 10) || 0));
+  let strokes = [], current = null, running = false, won = false, got = [], stuck = 0, hintT = 0, lastTock = 0;
+  const ball = { x: 0, y: 0, vx: 0, vy: 0, rot: 0 };
+  let trail = [], sparks = [];
+  const L = () => LEVELS[level];
+  const px = p => ({ x: p[0] * W, y: p[1] * H });
+
+  function placeBall() {
+    const s = px(L().start);
+    ball.x = s.x; ball.y = s.y; ball.vx = ball.vy = 0; ball.rot = 0; trail = [];
+  }
+  function setGo() {
+    const b = $('go');
+    b.textContent = running ? '↺ Riprova' : '▶ Via!';
+    b.classList.toggle('pulse', !running && strokes.length > 0);
+  }
+  function loadLevel(keepLines) {
+    if (!keepLines) strokes = [];
+    running = false; won = false; got = L().stars.map(() => false); stuck = 0; hintT = 0; sparks = [];
+    placeBall();
+    $('title').textContent = 'Pista ' + (level + 1) + ' di ' + LEVELS.length;
+    setGo();
+  }
+  function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); }
+
+  function launch() {
+    audio();
+    if (running) { running = false; got = L().stars.map(() => false); placeBall(); setGo(); return; }
+    running = true; stuck = 0; got = L().stars.map(() => false); placeBall();
+    ball.vy = 1; sfx.go(); setGo();
+  }
+
+  // ---------- Disegno delle linee ----------
+  function pos(e) { const b = canvas.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
+  canvas.addEventListener('pointerdown', e => {
+    if (won || current) return;
+    audio();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    current = { id: e.pointerId, color: CRAYONS[strokes.length % CRAYONS.length], pts: [pos(e)] };
+    strokes.push(current);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!current || e.pointerId !== current.id) return;
+    const p = pos(e), last = current.pts[current.pts.length - 1];
+    if (Math.hypot(p.x - last.x, p.y - last.y) >= 7) current.pts.push(p);
+  });
+  function endStroke(e) {
+    if (!current || e.pointerId !== current.id) return;
+    if (current.pts.length < 2) strokes.pop();         // un tocco senza trascinare non lascia segni
+    current = null; setGo();
+  }
+  canvas.addEventListener('pointerup', endStroke);
+  canvas.addEventListener('pointercancel', endStroke);
+  document.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ---------- Fisica ----------
+  function segments() {
+    const out = [];
+    for (const s of strokes) for (let i = 1; i < s.pts.length; i++) out.push([s.pts[i - 1].x, s.pts[i - 1].y, s.pts[i].x, s.pts[i].y]);
+    for (const w of L().walls || []) out.push([w[0] * W, w[1] * H, w[2] * W, w[3] * H]);
+    const f = px(L().flag);                              // la piazzola sotto la bandierina
+    out.push([f.x - R * 2.2, f.y + R, f.x + R * 2.2, f.y + R]);
+    out.push([0, -H, 0, H * 2], [W, -H, W, H * 2]);      // pareti ai lati dello schermo
+    return out;
+  }
+  function step(dt, segs) {
+    ball.vy += H * 1.5 * dt;
+    const max = R * 0.9 / dt, sp = Math.hypot(ball.vx, ball.vy);
+    if (sp > max) { ball.vx *= max / sp; ball.vy *= max / sp; }
+    ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+    const rr = R + 5;                                    // raggio + metà spessore della linea
+    for (const s of segs) {
+      const dx = s[2] - s[0], dy = s[3] - s[1], len = dx * dx + dy * dy;
+      let k = len ? ((ball.x - s[0]) * dx + (ball.y - s[1]) * dy) / len : 0;
+      k = Math.max(0, Math.min(1, k));
+      const cx = s[0] + dx * k, cy = s[1] + dy * k;
+      let nx = ball.x - cx, ny = ball.y - cy; const d = Math.hypot(nx, ny);
+      if (d >= rr || d === 0) continue;
+      nx /= d; ny /= d;
+      ball.x = cx + nx * rr; ball.y = cy + ny * rr;
+      const vn = ball.vx * nx + ball.vy * ny;
+      if (vn < 0) {
+        ball.vx -= (1 + 0.18) * vn * nx; ball.vy -= (1 + 0.18) * vn * ny;
+        ball.vx *= 0.999; ball.vy *= 0.999;
+        if (-vn > H * 0.35 && performance.now() - lastTock > 90) { lastTock = performance.now(); sfx.tock(-vn / (H * 3)); }
+      }
+    }
+    ball.rot += ball.vx / R * dt;
+  }
+
+  function update(dt) {
+    if (!running || won) return;
+    const segs = segments();
+    for (let i = 0; i < 4; i++) step(dt / 4, segs);
+    trail.push({ x: ball.x, y: ball.y }); if (trail.length > 14) trail.shift();
+
+    L().stars.forEach((s, i) => {
+      if (got[i]) return;
+      const p = px(s);
+      if (Math.hypot(ball.x - p.x, ball.y - p.y) < R * 2.1) {
+        got[i] = true;
+        const n = got.filter(Boolean).length;
+        sfx.star(n); say(n, ['n' + n]);
+        for (let j = 0; j < 8; j++) { const a = Math.random() * 6.28, v = R * (4 + Math.random() * 6); sparks.push({ x: p.x, y: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0 }); }
+      }
+    });
+
+    const f = px(L().flag);
+    if (Math.hypot(ball.x - f.x, ball.y - f.y) < R * 2.6) { win(); return; }      // basta toccare la bandierina, anche di corsa
+    if (ball.y > H + R * 3) { sfx.oops(); running = false; got = L().stars.map(() => false); placeBall(); setGo(); return; }
+    stuck = Math.hypot(ball.vx, ball.vy) < R * 0.6 ? stuck + dt : 0;
+    if (stuck > 2.2) { sfx.oops(); running = false; got = L().stars.map(() => false); placeBall(); setGo(); }
+  }
+
+  function win() {
+    won = true; running = false; sfx.win();
+    const n = got.filter(Boolean).length, last = level === LEVELS.length - 1;
+    if (!last) store.set('franci-biglie-pista', level + 1);
+    $('winTitle').textContent = last ? 'Tutte le piste finite!' : 'Bravo Franci!';
+    $('btnNext').textContent = last ? 'Ricomincia ▶' : 'Avanti ▶';
+    const box = $('winStars'); box.innerHTML = '';
+    got.forEach((g, i) => { const s = new Image(); s.src = 'assets/star.png'; s.alt = ''; if (i < n) { s.className = 'on'; s.style.animationDelay = i * 0.25 + 's'; } box.appendChild(s); });
+    setTimeout(() => { show('win'); if (last || n === got.length) confetti(); }, 700);
+  }
+  function confetti() {
+    for (let i = 0; i < 60; i++) {
+      const c = document.createElement('div');
+      c.className = 'conf'; c.style.left = Math.random() * 100 + 'vw'; c.style.background = CRAYONS[i % CRAYONS.length];
+      c.style.setProperty('--sx', (Math.random() * 30 - 15) + 'vw');
+      c.style.animationDuration = 2.2 + Math.random() * 2.5 + 's'; c.style.animationDelay = Math.random() * 1.2 + 's';
+      document.body.appendChild(c); setTimeout(() => c.remove(), 6500);
+    }
+  }
+
+  // ---------- Disegno ----------
+  function line(pts, color, width) {
+    if (pts.length < 2) return;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = color; ctx.lineWidth = width;
+    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.stroke();
+  }
+  function draw(t) {
+    ctx.clearRect(0, 0, W, H);
+    const lv = L(), f = px(lv.flag), s0 = px(lv.start);
+
+    // suggerimento: finché non c'è nessuna linea, una traccia tratteggiata mostra dove disegnare
+    if (!strokes.length && !running && level === 0) {
+      const a = { x: s0.x - R, y: s0.y + R * 2.4 }, b = { x: f.x - R * 2, y: f.y + R * 0.4 };
+      ctx.setLineDash([14, 14]); line([a, b], 'rgba(31, 143, 214, .45)', 8); ctx.setLineDash([]);
+      const k = (t / 2200) % 1;
+      ctx.font = R * 2.4 + 'px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('👆', a.x + (b.x - a.x) * k + R * 0.6, a.y + (b.y - a.y) * k + R * 2);
+    }
+
+    for (const w of lv.walls || []) {                    // i muri: mattoncini di legno
+      const pts = [{ x: w[0] * W, y: w[1] * H }, { x: w[2] * W, y: w[3] * H }];
+      line(pts, '#6b3d14', 16); line(pts, '#b9752f', 10);
+    }
+    const pad = [{ x: f.x - R * 2.2, y: f.y + R }, { x: f.x + R * 2.2, y: f.y + R }];
+    line(pad, '#23832f', 14); line(pad, '#3cc24f', 8);
+
+    for (const s of strokes) { line(s.pts, 'rgba(0, 0, 0, .22)', 14); line(s.pts, s.color, 10); }
+
+    // bandierina
+    const top = f.y - R * 3.6;
+    line([{ x: f.x, y: f.y + R }, { x: f.x, y: top }], '#5a3a1a', 6);
+    const wave = Math.sin(t / 250) * R * 0.25;
+    ctx.fillStyle = '#e8433a'; ctx.strokeStyle = '#8f1d17'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(f.x, top); ctx.quadraticCurveTo(f.x + R, top + wave, f.x + R * 2.2, top + R * 0.8);
+    ctx.quadraticCurveTo(f.x + R, top + R * 1.1 - wave, f.x, top + R * 1.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    lv.stars.forEach((s, i) => {
+      if (got[i] || !starImg.naturalWidth) return;
+      const p = px(s), z = R * 2.4 * (1 + Math.sin(t / 300 + i) * 0.08);
+      ctx.drawImage(starImg, p.x - z / 2, p.y - z / 2, z, z * starImg.naturalHeight / starImg.naturalWidth);
+    });
+    for (const p of sparks) { ctx.globalAlpha = 1 - p.age / 0.6; ctx.fillStyle = '#ffd83a'; ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.22, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1;
+
+    trail.forEach((p, i) => { ctx.globalAlpha = i / trail.length * 0.25; ctx.fillStyle = '#1f8fd6'; ctx.beginPath(); ctx.arc(p.x, p.y, R * i / trail.length, 0, 7); ctx.fill(); });
+    ctx.globalAlpha = 1;
+
+    // la biglia di vetro
+    const bob = running ? 0 : Math.sin(t / 400) * R * 0.15;
+    ctx.save(); ctx.translate(ball.x, ball.y + bob);
+    const g = ctx.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.1, 0, 0, R);
+    g.addColorStop(0, '#d9f1ff'); g.addColorStop(0.35, '#4db2f0'); g.addColorStop(1, '#0d4c7a');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
+    ctx.save(); ctx.rotate(ball.rot); ctx.strokeStyle = 'rgba(255, 216, 58, .9)'; ctx.lineWidth = R * 0.28; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.5, 0.3, 2.6); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 90, 140, .9)'; ctx.beginPath(); ctx.arc(0, 0, R * 0.5, 3.5, 5.6); ctx.stroke(); ctx.restore();
+    ctx.strokeStyle = '#0a3557'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, .85)'; ctx.beginPath(); ctx.ellipse(-R * 0.38, -R * 0.42, R * 0.26, R * 0.16, -0.6, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.033, (now - last) / 1000); last = now;
+    update(dt);
+    for (const p of sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.age += dt; }
+    sparks = sparks.filter(p => p.age < 0.6);
+    draw(now);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- Pulsanti ----------
+  $('go').onclick = launch;
+  $('erase').onclick = () => { if (won) return; strokes = []; current = null; if (running) launch(); setGo(); };
+  $('btnStart').onclick = () => { audio(); show(null); };
+  $('btnRestart').onclick = () => { audio(); level = 0; store.set('franci-biglie-pista', 0); loadLevel(); show(null); };
+  $('btnRestart').hidden = level === 0;
+  $('btnNext').onclick = () => { level = (level + 1) % LEVELS.length; if (level === 0) store.set('franci-biglie-pista', 0); loadLevel(); show(null); };
+  $('btnReplay').onclick = () => { loadLevel(true); show(null); };
+
+  resize(); loadLevel();
+  requestAnimationFrame(frame);
+  try {
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  } catch (e) {}
+
+  // Ganci usati solo per i test automatici
+  window.__biglie = { ball, LEVELS, get level() { return level; }, set level(v) { level = v; loadLevel(); }, get won() { return won; }, get running() { return running; },
+    get got() { return got; }, get size() { return { W, H, R }; }, addStroke(pts) { strokes.push({ color: CRAYONS[strokes.length % CRAYONS.length], pts }); setGo(); }, launch, update };
+})();
+</script>
+</body>
+</html>
