@@ -226,7 +226,9 @@
   const lang = () => (voiceLang.startsWith('en') ? 'en' : 'it');
   function say(text, ids) {   // ids: i pezzi registrati con la propria voce, se ci sono
     if (muted || !voiceLang) return;
-    if (window.Voce) { if (ids && Voce.play(voiceLang.slice(0, 2), ids)) { try { speechSynthesis.cancel(); } catch (e) {} return; } Voce.stop(); }
+    // ids può essere un elenco di alternative: si usa la prima che è stata registrata per intero
+    const options = !ids ? [] : Array.isArray(ids[0]) ? ids : [ids];
+    if (window.Voce) { if (options.some(o => Voce.play(voiceLang.slice(0, 2), o))) { try { speechSynthesis.cancel(); } catch (e) {} return; } Voce.stop(); }
     try {
       const synth = window.speechSynthesis;
       if (!synth) return;
@@ -273,7 +275,8 @@
   function request() {
     const w = WORDS[lang()], names = target[lang()];
     say(w.want + ' ' + (need === 1 ? names[0] : need + ' ' + names[1]) + '!',
-        need === 1 ? ['voglio', target.id + '_1'] : ['voglio', 'n' + need, target.id + '_n']);
+        [['voglio_' + target.id + '_' + need],                                    // la frase intera, se c'è
+         need === 1 ? ['voglio', target.id + '_1'] : ['voglio', 'n' + need, target.id + '_n']]);
   }
 
   function newRound() {

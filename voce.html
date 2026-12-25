@@ -59,7 +59,7 @@
   <div class="seg" id="langs"></div>
   <details>
     <summary>Ho già dei file audio con la mia voce</summary>
-    <p>Puoi caricare file già pronti (mp3, wav, m4a) invece di registrare. Il nome del file dice quale parola è: lingua, trattino basso, codice. Per esempio <code>it_n3.mp3</code> è il numero 3, <code>it_voglio.mp3</code> è «Voglio…», <code>it_mela_1.mp3</code> è «una mela» e <code>it_mela_n.mp3</code> è «mele». Puoi sceglierne tanti insieme.</p>
+    <p>Puoi caricare file già pronti (mp3, wav, m4a) invece di registrare. Il nome del file dice quale parola è: lingua, trattino basso, codice. Per esempio <code>it_n3.mp3</code> è il numero 3, <code>it_voglio.mp3</code> è «Voglio…», <code>it_mela_1.mp3</code> è «una mela» e <code>it_mela_n.mp3</code> è «mele». Puoi sceglierne tanti insieme. Le richieste intere del mostro hanno nomi come <code>it_voglio_mela_3.wav</code> («Voglio tre mele!») e, se ci sono, vengono usate al posto dei pezzi singoli.</p>
     <label class="import">📂 Carica file audio<input type="file" id="importFiles" accept="audio/*,.mp3,.wav,.m4a,.ogg" multiple hidden></label>
   </details>
   <p class="ok" id="ok" role="status"></p>
@@ -95,6 +95,9 @@
       ['Numeri da 11 a 20 (per il gioco della frutta)', NUM[lang].slice(10).map((w, i) => ['n' + (i + 11), (i + 11) + ' — ' + w, ''])],
     ];
   }
+
+  // Le richieste intere del mostro ("Voglio tre mele!"): si caricano solo da file, hanno la precedenza sui pezzi
+  function wholeIds() { const out = []; for (const f of Voce.FOODS) for (let n = 1; n <= 10; n++) out.push('voglio_' + f.id + '_' + n); return out; }
 
   // ---------- Registrazione ----------
   let rec = null, recBtn = null, stopTimer = 0;
@@ -171,7 +174,8 @@
         list.appendChild(row);
       }
     }
-    $('count').textContent = 'Registrate: ' + done + ' su ' + total;
+    const whole = wholeIds().filter(id => Voce.has(lang, id)).length;
+    $('count').textContent = 'Registrate: ' + done + ' su ' + total + (whole ? ' · Richieste intere del mostro caricate: ' + whole + ' su 150' : '');
   }
 
   // ---------- File già pronti ----------
@@ -180,7 +184,7 @@
     e.target.value = '';
     $('msg').textContent = ''; $('ok').textContent = '';
     const known = new Set();
-    for (const l of ['it', 'en']) { const keep = lang; lang = l; for (const [, items] of sections()) for (const [id] of items) known.add(l + ':' + id); lang = keep; }
+    for (const l of ['it', 'en']) { const keep = lang; lang = l; for (const [, items] of sections()) for (const [id] of items) known.add(l + ':' + id); lang = keep; for (const id of wholeIds()) known.add(l + ':' + id); }
     let done = 0; const bad = [];
     for (const f of files) {
       const m = /^(it|en)[_-](.+?)\.[a-z0-9]+$/i.exec(f.name);
