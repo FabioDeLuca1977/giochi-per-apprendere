@@ -73,6 +73,7 @@
   function play(lang, ids) {
     const list = ids.map(id => buffers.get(lang + ':' + id));
     if (!list.length || list.some(b => !b) || !ctx()) return false;
+    if (ac.state !== 'running') return false;      // audio non ancora attivo: meglio la voce del telefono che il silenzio
     stop();
     let t = ac.currentTime + 0.03;
     for (const b of list) {
