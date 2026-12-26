@@ -61,13 +61,19 @@
     display: flex; flex-direction: column; align-items: center; gap: 12px;
   }
   .logo { width: min(70vw, 360px); height: auto; }
-  .shots { align-self: stretch; display: flex; gap: 4px; height: clamp(130px, 30vh, 300px); }
+  .shots { align-self: stretch; justify-self: stretch; display: flex; gap: 4px; height: clamp(120px, 24vh, 220px); }
   .shots img { flex: 1; min-width: 0; height: 100%; object-fit: cover; display: block; }
   .where { margin: 0; padding: 0 12px; text-align: center; font-size: clamp(18px, 4vw, 30px); }
   .where span { font-size: .62em; font-weight: 700; }
-  /* telefono in orizzontale: vetrina più bassa, così i giochi si vedono subito */
-  @media (orientation: landscape) and (max-height: 520px) {
-    .hero { gap: 8px; } .logo { width: min(30vw, 240px); } .shots { height: 32vh; }
+  /* schermi larghi e telefono in orizzontale: logo e indirizzo a sinistra, foto a destra, così i giochi si vedono subito */
+  @media (min-width: 700px), (orientation: landscape) and (max-height: 520px) {
+    .hero {
+      display: grid; grid-template-columns: minmax(220px, 34%) 1fr; grid-template-areas: "logo shots" "where shots";
+      align-items: center; justify-items: center; gap: 0; padding: env(safe-area-inset-top) 0 0;
+    }
+    .logo { grid-area: logo; width: min(82%, 320px); align-self: end; }
+    .where { grid-area: where; align-self: start; padding: 6px 14px 0; font-size: clamp(15px, 1.9vw, 22px); }
+    .shots { grid-area: shots; height: clamp(150px, 30vh, 260px); }
   }
   /* la lingua in cui la voce dice numeri, colori, animali… */
   .langs { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
