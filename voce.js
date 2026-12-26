@@ -65,6 +65,17 @@
     { id: 'viola',     it: 'Prendi le palline viola!',     en: 'Catch the purple balls!' },
   ];
 
+  // Le forme di "Le forme al loro posto" (e due figure che gli altri giochi non hanno)
+  const SHAPES = [
+    { id: 'forma_cerchio',     it: 'Il cerchio!',       en: 'Circle!' },
+    { id: 'forma_quadrato',    it: 'Il quadrato!',      en: 'Square!' },
+    { id: 'forma_rettangolo',  it: 'Il rettangolo!',    en: 'Rectangle!' },
+    { id: 'forma_triangolo',   it: 'Il triangolo!',     en: 'Triangle!' },
+    { id: 'forma_semicerchio', it: 'Il mezzo cerchio!', en: 'Half circle!' },
+    { id: 'disegno_albero',    it: 'Un albero!',        en: 'A tree!' },
+    { id: 'disegno_robot',     it: 'Un robot!',         en: 'A robot!' },
+  ];
+
   const DB = 'franci-voce', STORE = 'clips';
   function open() {
     return new Promise((res, rej) => {
@@ -156,5 +167,5 @@
     buffers.delete(lang + ':' + id);
   }
 
-  window.Voce = { FOODS, ANIMALS, DRAWINGS, LETTERS, COLORS, ready, play, stop, save, remove, ctx, has: (lang, id) => buffers.has(lang + ':' + id) };
+  window.Voce = { FOODS, ANIMALS, DRAWINGS, LETTERS, COLORS, SHAPES, ready, play, stop, save, remove, ctx, has: (lang, id) => buffers.has(lang + ':' + id) };
 })();
