@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>La musica degli animali</title>
+<meta name="claude:search" content="Gioco musicale per bambini: un pianoforte di otto tasti colorati, ognuno con un animale e una nota. Tre modi di giocare: suonare liberamente, ripetere una melodia che si allunga (gioco di memoria musicale) e suonare canzoncine famose seguendo il tasto che si illumina (Fra Martino, Brilla brilla la stellina, Inno alla gioia). Musica, note, pianoforte, memoria.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3a2414">
+<link rel="apple-touch-icon" href="assets/icon-apple.png">
+<link rel="icon" href="assets/icon-192.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #ffe9b8;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; font-weight: 900; color: #fff;
+    user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  .hud {
+    position: fixed; top: 0; left: 0; right: 0; height: calc(64px + env(safe-area-inset-top)); z-index: 6;
+    padding: env(safe-area-inset-top) 10px 0; display: flex; align-items: center; gap: 8px;
+    background: #e24fa5; box-shadow: 0 4px 0 #a82a74;
+  }
+  .hud a, .hud button, .hud .pill {
+    border: 0; font: inherit; color: #fff; cursor: pointer; text-decoration: none; flex: none;
+    background: rgba(0, 0, 0, .25); border-radius: 999px; height: 46px; min-width: 46px; padding: 0 12px;
+    font-size: 22px; line-height: 46px; text-align: center;
+  }
+  .hud button:active { transform: scale(.93); }
+  .hud .title { flex: 1; font-size: clamp(16px, 4vw, 24px); text-shadow: 0 2px 0 rgba(0, 0, 0, .3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #stage {
+    position: fixed; left: 0; right: 0; bottom: 0; top: calc(64px + env(safe-area-inset-top));
+    display: flex; flex-direction: column; background: linear-gradient(#ffe9b8, #ffd0e6);
+  }
+  /* la striscia in alto: cosa bisogna fare e a che punto si è */
+  #info { flex: none; min-height: 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px 2px; color: #7a1d55; text-align: center; }
+  #msg { font-size: clamp(20px, 5vw, 34px); }
+  #msg.pop { animation: pop .45s; }
+  @keyframes pop { 40% { transform: scale(1.25); } }
+  #dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; max-width: 96%; min-height: 14px; }
+  #dots i { width: 13px; height: 13px; border-radius: 50%; background: rgba(122, 29, 85, .2); }
+  #dots i.on { background: var(--c, #e24fa5); }
+  #dots i.now { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #e24fa5; }
+  #keys { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols, 8), 1fr); gap: 8px; padding: 8px 10px calc(12px + env(safe-area-inset-bottom)); }
+  .key {
+    position: relative; border-radius: 22px; background: var(--c); box-shadow: 0 9px 0 var(--d), 0 14px 16px rgba(0, 0, 0, .2);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4%; overflow: hidden; cursor: pointer;
+    transition: transform .07s, box-shadow .07s, filter .15s, opacity .2s; touch-action: none; min-height: 0; min-width: 0;
+  }
+  .key img { width: 78%; max-height: 62%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .18)); }
+  .key .note { font-size: clamp(13px, 2.6vmin, 22px); background: rgba(255, 255, 255, .85); color: var(--d); border-radius: 999px; padding: .1em .7em; pointer-events: none; }
+  .key.down { transform: translateY(7px); box-shadow: 0 2px 0 var(--d); filter: brightness(1.25); }
+  .key.down img { animation: sing .3s; }
+  @keyframes sing { 40% { transform: scale(1.18) rotate(-6deg); } }
+  .key.next { animation: glow .5s ease-in-out infinite alternate; z-index: 1; }
+  @keyframes glow { to { transform: scale(1.06); box-shadow: 0 9px 0 var(--d), 0 0 0 6px #fff, 0 0 26px 10px rgba(255, 255, 255, .9); } }
+  .key.off { opacity: .28; pointer-events: none; }
+  #keys.listen .key { pointer-events: none; }
+
+  .screen {
+    position: fixed; inset: 0; z-index: 10; display: none; flex-direction: column; align-items: center;
+    gap: 2vh; padding: 16px; text-align: center; background: rgba(120, 20, 80, .84); overflow-y: auto; touch-action: pan-y;
+  }
+  .screen.on { display: flex; }
+  /* se il menu non ci sta tutto (telefoni piccoli) parte dall'alto e si scorre */
+  .screen > :first-child { margin-top: auto; }
+  .screen > :last-child { margin-bottom: auto; }
+  h1 {
+    margin: 0; font-size: clamp(30px, 7vw, 68px); line-height: 1.02; color: #ffd83a;
+    -webkit-text-stroke: 2px #7a1d55; text-shadow: 0 6px 0 #7a1d55, 0 10px 18px rgba(0, 0, 0, .5);
+  }
+  .screen p { margin: 0; font-size: clamp(16px, 3.2vw, 24px); text-shadow: 0 2px 0 rgba(0, 0, 0, .5); }
+  .menu { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 760px; }
+  .mode {
+    border: 0; cursor: pointer; font: inherit; color: #fff; width: min(210px, 42vw); padding: clamp(6px, 2vmin, 14px) 10px; border-radius: 26px;
+    background: var(--c); box-shadow: 0 7px 0 var(--d), 0 12px 18px rgba(0, 0, 0, .35); display: flex; flex-direction: column; align-items: center; gap: 4px;
+    font-size: clamp(16px, 3vw, 22px); text-shadow: 0 2px 0 rgba(0, 0, 0, .3);
+  }
+  .mode:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--d); }
+  .mode .ico { font-size: clamp(28px, 8vmin, 62px); line-height: 1.1; }
+  .mode small { font-size: .72em; opacity: .92; font-weight: 700; }
+  .play {
+    border: 0; cursor: pointer; font: inherit; color: #fff; font-size: clamp(26px, 5.5vw, 44px);
+    padding: .45em 1.5em; border-radius: 999px; background: linear-gradient(#ff9a2e, #f0600a);
+    box-shadow: 0 7px 0 #a63c00, 0 14px 22px rgba(0, 0, 0, .45); text-shadow: 0 3px 0 rgba(0, 0, 0, .3);
+  }
+  .play:active { transform: translateY(5px); box-shadow: 0 2px 0 #a63c00; }
+  .alt {
+    border: 0; cursor: pointer; font: inherit; color: #fff; font-size: clamp(17px, 3.2vw, 24px); text-decoration: none; display: inline-block;
+    padding: .5em 1.1em; border-radius: 999px; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35);
+  }
+  .hero { height: min(20vh, 140px); filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .4)); animation: bounce 1.2s ease-in-out infinite alternate; }
+  @keyframes bounce { to { transform: translateY(-10px) scale(1.05); } }
+  .conf { position: fixed; top: -24px; z-index: 11; width: 12px; height: 18px; border-radius: 3px; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translate(var(--sx), 112vh) rotate(900deg); } }
+</style>
+</head>
+<body>
+
+<div class="hud">
+  <a href="index.html" aria-label="Tutti i giochi">🏠</a>
+  <div class="title" id="title">La musica degli animali</div>
+  <button id="btnMenu" aria-label="Cambia gioco musicale">🎼</button>
+</div>
+<div id="stage">
+  <div id="info"><div id="msg">🎹</div><div id="dots"></div></div>
+  <div id="keys"></div>
+</div>
+
+<div class="screen on" id="start">
+  <h1>La musica degli animali</h1>
+  <p>Ogni animale canta una nota. Scegli come giocare:</p>
+  <div class="menu">
+    <button class="mode" id="mFree" style="--c:#2fa84f;--d:#1b6b31"><span class="ico">🎹</span>Suona libero<small>tocca i tasti come vuoi</small></button>
+    <button class="mode" id="mEcho" style="--c:#1f8fd6;--d:#125e91"><span class="ico">👂</span>Ripeti la melodia<small id="echoSub">ascolta e rifai</small></button>
+  </div>
+  <p>Oppure suona una canzone: segui il tasto che si illumina.</p>
+  <div class="menu" id="songs"></div>
+  <a class="alt" href="index.html">🏠 Tutti i giochi</a>
+</div>
+
+<div class="screen" id="win">
+  <img class="hero" src="assets/biglie/coppa.png" alt="">
+  <h1 id="winTitle">Bravo Franci!</h1>
+  <button class="play" id="btnNext">Avanti ▶</button>
+  <button class="alt" id="btnAgain">↺ Ancora</button>
+  <button class="alt" id="btnBack">🎼 Cambia gioco</button>
+</div>
+
+<script src="voce.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  // Gli otto tasti: nota, frequenza, colori (chiaro e scuro), animale
+  const KEYS = [
+    { n: 'DO',  f: 261.63, c: '#ef4b3f', d: '#a8261c', a: 'cane' },
+    { n: 'RE',  f: 293.66, c: '#f59324', d: '#b0600a', a: 'gatto' },
+    { n: 'MI',  f: 329.63, c: '#f2c21b', d: '#a8820a', a: 'mucca' },
+    { n: 'FA',  f: 349.23, c: '#3fb950', d: '#1f7a30', a: 'maiale' },
+    { n: 'SOL', f: 392.00, c: '#16b3a8', d: '#0b736c', a: 'pecora' },
+    { n: 'LA',  f: 440.00, c: '#2f8cff', d: '#1458b0', a: 'cavallo' },
+    { n: 'SI',  f: 493.88, c: '#9a5cf0', d: '#5f2bb0', a: 'rana' },
+    { n: 'DO',  f: 523.25, c: '#f062a8', d: '#a82a6c', a: 'leone' },
+  ];
+  // Le canzoni: i tasti da premere in ordine (0 = primo DO … 7 = DO alto). Melodie tradizionali.
+  const SONGS = [
+    { id: 'martino', name: 'Fra Martino', ico: '🔔', c: '#f08a1c', d: '#a85a08',
+      notes: [0, 1, 2, 0, 0, 1, 2, 0, 2, 3, 4, 2, 3, 4, 4, 5, 4, 3, 2, 0, 4, 5, 4, 3, 2, 0, 0, 4, 0, 0, 4, 0] },
+    { id: 'stellina', name: 'Brilla brilla la stellina', ico: '⭐', c: '#7b4bd6', d: '#4b2a94',
+      notes: [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0, 4, 4, 3, 3, 2, 2, 1, 4, 4, 3, 3, 2, 2, 1, 0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0] },
+    { id: 'gioia', name: 'Inno alla gioia', ico: '🎺', c: '#e8433a', d: '#9c241c',
+      notes: [2, 2, 3, 4, 4, 3, 2, 1, 0, 0, 1, 2, 2, 1, 1, 2, 2, 3, 4, 4, 3, 2, 1, 0, 0, 1, 2, 1, 0, 0] },
+  ];
+  // "Ripeti la melodia": quanti tasti si usano e quanto si allunga la melodia a ogni livello
+  const ECHO = [{ keys: 3, max: 3 }, { keys: 4, max: 4 }, { keys: 5, max: 4 }, { keys: 6, max: 5 }, { keys: 8, max: 5 }];
+
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+
+  // ---------- Audio ----------
+  let ac = null;
+  const muted = () => store.get('franci-muto') === '1';
+  function audio() {
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (ac && ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function note(i, vol) {                        // un suono dolce tipo xilofono: la nota più la sua ottava
+    if (!audio()) return;
+    const t0 = ac.currentTime, g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime((vol || 1) * 0.3, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.9);
+    g.connect(ac.destination);
+    for (const [mul, type, lv] of [[1, 'triangle', 1], [2, 'sine', 0.35], [3, 'sine', 0.12]]) {
+      const o = ac.createOscillator(), og = ac.createGain();
+      o.type = type; o.frequency.value = KEYS[i].f * mul; og.gain.value = lv;
+      o.connect(og).connect(g); o.start(t0); o.stop(t0 + 0.95);
+    }
+  }
+  function tone(freq, to, dur, vol, type, delay) {
+    if (muted() || !audio()) return;
+    const t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0); o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur);
+  }
+  const sfx = {
+    no()  { tone(200, 130, 0.3, 0.12, 'sawtooth'); },
+    win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.2, 0.16, 'triangle', i * 0.11)); },
+  };
+  const langKey = () => (store.get('franci-voce') || 'it').slice(0, 2) === 'en' ? 'en' : 'it';
+  const SAY = {
+    ascolta:    { it: 'Ascolta bene!', en: 'Listen carefully!' },
+    tocca_a_te: { it: 'Tocca a te!',   en: 'Your turn!' },
+    bravo:      { it: 'Bravo!',        en: 'Well done!' },
+  };
+  // la tua voce se registrata, altrimenti quella del telefono
+  function say(id) {
+    const lang = store.get('franci-voce') === null ? 'it-IT' : store.get('franci-voce');
+    if (muted() || !lang) return;
+    if (window.Voce) { if (Voce.play(lang.slice(0, 2), [id])) { try { speechSynthesis.cancel(); } catch (e) {} return; } Voce.stop(); }
+    try {
+      const u = new SpeechSynthesisUtterance(SAY[id][langKey()]);
+      u.lang = lang; speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  // ---------- Tastiera ----------
+  const keysEl = $('keys');
+  const els = KEYS.map((k, i) => {
+    const el = document.createElement('div'); el.className = 'key';
+    el.style.setProperty('--c', k.c); el.style.setProperty('--d', k.d);
+    el.innerHTML = '<img src="assets/memory/' + k.a + '.png" alt=""><span class="note">' + k.n + '</span>';
+    el.addEventListener('pointerdown', e => { e.preventDefault(); press(i); });
+    keysEl.appendChild(el);
+    return el;
+  });
+  function layout() {
+    const box = keysEl.getBoundingClientRect();
+    keysEl.style.setProperty('--cols', box.width > box.height * 1.3 ? 8 : 4);
+  }
+  window.addEventListener('resize', layout);
+  function flash(i, ms) {
+    const el = els[i]; el.classList.add('down');
+    setTimeout(() => el.classList.remove('down'), ms || 220);
+  }
+  function setMsg(t) { const m = $('msg'); m.textContent = t; m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop'); }
+  function setDots(n, on, colors) {
+    $('dots').innerHTML = Array.from({ length: n }, (_, i) => '<i' + (i < on ? ' class="on"' : i === on ? ' class="now"' : '') + (colors ? ' style="--c:' + KEYS[colors[i]].c + '"' : '') + '></i>').join('');
+  }
+
+  // ---------- Stato ----------
+  let mode = 'free', song = null, pos = 0, seq = [], listening = false, echoLevel = Math.min(ECHO.length - 1, Math.max(0, parseInt(store.get('franci-musica-livello'), 10) || 0));
+  let firstTurn = true, timers = [];
+  const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+  function clearAll() { timers.forEach(clearTimeout); timers = []; listening = false; keysEl.classList.remove('listen'); els.forEach(e => e.classList.remove('next', 'off', 'down')); }
+  function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); }
+
+  function startFree() {
+    clearAll(); mode = 'free'; show('');
+    $('title').textContent = 'Suona libero'; setMsg('🎹 Suona come vuoi!'); setDots(0, 0); layout();
+  }
+  function startSong(s) {
+    clearAll(); mode = 'song'; song = s; pos = 0; show('');
+    $('title').textContent = s.name; setMsg(s.ico + ' Segui il tasto che si illumina'); layout(); markSong();
+  }
+  function markSong() {
+    els.forEach((e, i) => e.classList.toggle('next', i === song.notes[pos]));
+    // a puntini si vedono solo le note vicine, così la riga non diventa lunghissima
+    const from = Math.max(0, Math.min(pos - 4, song.notes.length - 12)), part = song.notes.slice(from, from + 12);
+    $('dots').innerHTML = part.map((k, j) => '<i class="' + (from + j < pos ? 'on' : from + j === pos ? 'now' : '') + '" style="--c:' + KEYS[k].c + '"></i>').join('');
+  }
+  function startEcho() {
+    clearAll(); mode = 'echo'; show(''); seq = []; firstTurn = true;
+    $('title').textContent = 'Ripeti la melodia · livello ' + (echoLevel + 1) + ' di ' + ECHO.length;
+    els.forEach((e, i) => e.classList.toggle('off', i >= ECHO[echoLevel].keys));
+    layout(); grow();
+  }
+  function grow() {                              // la melodia si allunga di una nota
+    const n = ECHO[echoLevel].keys; let k;
+    do { k = Math.floor(Math.random() * n); } while (seq.length && k === seq[seq.length - 1] && Math.random() < 0.7);
+    seq.push(k);
+    if (seq.length === 1) seq.push((k + 1 + Math.floor(Math.random() * (n - 1))) % n);   // si parte da due note
+    listen(true);
+  }
+  function listen(fresh) {
+    listening = true; pos = 0; keysEl.classList.add('listen');
+    setMsg('👂 Ascolta…'); setDots(seq.length, 0, seq);
+    if (fresh && seq.length === 2 || !fresh) say('ascolta');
+    const t0 = fresh && seq.length > 2 ? 700 : 1300;
+    seq.forEach((k, i) => later(() => { note(k); flash(k, 380); setDots(seq.length, i + 1, seq); }, t0 + i * 620));
+    later(() => {
+      listening = false; keysEl.classList.remove('listen'); setMsg('👉 Tocca a te!'); setDots(seq.length, 0, seq);
+      if (firstTurn) { say('tocca_a_te'); firstTurn = false; }
+    }, t0 + seq.length * 620 + 150);
+  }
+
+  function press(i) {
+    audio();
+    if (listening || els[i].classList.contains('off')) return;
+    if (mode === 'free') { note(i); flash(i); return; }
+    if (mode === 'song') {
+      if (i !== song.notes[pos]) { note(i, 0.35); flash(i, 120); return; }   // tasto sbagliato: suona piano e la canzone aspetta
+      note(i); flash(i); pos++;
+      if (pos >= song.notes.length) { els.forEach(e => e.classList.remove('next')); setDots(0, 0); later(() => win('song'), 500); }
+      else markSong();
+      return;
+    }
+    // ripeti la melodia
+    if (i !== seq[pos]) {
+      note(i, 0.35); flash(i, 120); sfx.no(); setMsg('🙈 Riproviamo!'); listening = true; keysEl.classList.add('listen');
+      later(() => listen(false), 1100);
+      return;
+    }
+    note(i); flash(i); pos++; setDots(seq.length, pos, seq);
+    if (pos < seq.length) return;
+    listening = true; keysEl.classList.add('listen');
+    if (seq.length >= ECHO[echoLevel].max) { later(() => win('echo'), 600); return; }
+    setMsg('⭐ Bravo!'); later(grow, 1000);
+  }
+
+  function confetti() {
+    const cols = ['#ffd83a', '#ff5a4d', '#3cc24f', '#1f8fd6', '#e24fa5', '#fff'];
+    for (let i = 0; i < 70; i++) {
+      const c = document.createElement('div');
+      c.className = 'conf'; c.style.left = Math.random() * 100 + 'vw'; c.style.background = cols[i % cols.length];
+      c.style.setProperty('--sx', (Math.random() * 30 - 15) + 'vw');
+      c.style.animationDuration = (1.6 + Math.random() * 1.6) + 's'; c.style.animationDelay = Math.random() * .5 + 's';
+      document.body.appendChild(c); setTimeout(() => c.remove(), 4000);
+    }
+  }
+  let winKind = '';
+  function win(kind) {
+    winKind = kind; clearAll();
+    const lastEcho = echoLevel === ECHO.length - 1;
+    if (kind === 'echo') { store.set('franci-musica-livello', String(lastEcho ? 0 : echoLevel + 1)); }
+    $('winTitle').textContent = kind === 'echo' && lastEcho ? 'Campione!' : 'Bravo Franci!';
+    $('btnNext').textContent = kind === 'echo' ? (lastEcho ? '↺ Ricomincia' : 'Avanti ▶') : 'Un\'altra canzone ▶';
+    sfx.win(); confetti(); show('win'); later(() => say('bravo'), 500);
+    setEchoSub();
+  }
+  function setEchoSub() { const l = Math.min(ECHO.length - 1, Math.max(0, parseInt(store.get('franci-musica-livello'), 10) || 0)); $('echoSub').textContent = 'ascolta e rifai · livello ' + (l + 1); }
+
+  // ---------- Pulsanti ----------
+  $('mFree').onclick = () => { audio(); startFree(); };
+  $('mEcho').onclick = () => { audio(); startEcho(); };
+  for (const s of SONGS) {
+    const b = document.createElement('button'); b.className = 'mode'; b.style.setProperty('--c', s.c); b.style.setProperty('--d', s.d);
+    b.innerHTML = '<span class="ico">' + s.ico + '</span>' + s.name;
+    b.onclick = () => { audio(); startSong(s); };
+    $('songs').appendChild(b);
+  }
+  $('btnMenu').onclick = () => { clearAll(); setEchoSub(); show('start'); };
+  $('btnBack').onclick = () => { setEchoSub(); show('start'); };
+  $('btnAgain').onclick = () => { if (winKind === 'echo') startEcho(); else startSong(song); };
+  $('btnNext').onclick = () => {
+    if (winKind === 'echo') { echoLevel = echoLevel === ECHO.length - 1 ? 0 : echoLevel + 1; startEcho(); }
+    else startSong(SONGS[(SONGS.indexOf(song) + 1) % SONGS.length]);
+  };
+  setEchoSub(); layout();
+
+  window.__musica = {
+    KEYS, SONGS, ECHO, press,
+    get mode() { return mode; }, get seq() { return seq.slice(); }, get pos() { return pos; }, get listening() { return listening; },
+    get echoLevel() { return echoLevel; }, set echoLevel(v) { echoLevel = v; }, get song() { return song; },
+  };
+
+  try {
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

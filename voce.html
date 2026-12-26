@@ -82,6 +82,8 @@
     en: ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'],
   };
   const PHRASES = [
+    ['ascolta', { it: 'Ascolta bene!', en: 'Listen carefully!' }, 'Nella musica, prima della melodia'],
+    ['tocca_a_te', { it: 'Tocca a te!', en: 'Your turn!' }, 'Nella musica, quando deve ripetere'],
     ['topolino_vai', { it: 'Porta il topolino al formaggio!', en: 'Take the little mouse to the cheese!' }, 'All’inizio di ogni labirinto'],
     ['voglio', { it: 'Voglio…', en: 'I want…' }, 'Il mostro lo dice prima del numero'],
     ['gnam',   { it: 'Gnam! Grazie!', en: 'Yum! Thank you!' }, 'Quando ha finito di mangiare'],
@@ -91,7 +93,7 @@
   function sections() {
     return [
       ['Numeri da 1 a 10', NUM[lang].slice(0, 10).map((w, i) => ['n' + (i + 1), (i + 1) + ' — ' + w, ''])],
-      ['Frasi del mostro e del labirinto', PHRASES.map(([id, t, note]) => [id, t[lang], note])],
+      ['Frasi del mostro, del labirinto e della musica', PHRASES.map(([id, t, note]) => [id, t[lang], note])],
       ['Cibi del mostro', Voce.FOODS.flatMap(f => [[f.id + '_1', f[lang][0], 'uno solo'], [f.id + '_n', f[lang][1], 'tanti (dopo il numero)']])],
       ['Memory degli animali', Voce.ANIMALS.map(a => ['animale_' + a.id, a[lang], '']).concat([['bravo', lang === 'it' ? 'Bravo!' : 'Well done!', 'Quando trova una coppia']])],
       ['Unisci i puntini', Voce.DRAWINGS.map(d => ['disegno_' + d.id, d[lang], 'Quando il disegno è finito'])],
