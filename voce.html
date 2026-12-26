@@ -93,7 +93,8 @@
       ['Frasi del mostro', PHRASES.map(([id, t, note]) => [id, t[lang], note])],
       ['Cibi del mostro', Voce.FOODS.flatMap(f => [[f.id + '_1', f[lang][0], 'uno solo'], [f.id + '_n', f[lang][1], 'tanti (dopo il numero)']])],
       ['Memory degli animali', Voce.ANIMALS.map(a => ['animale_' + a.id, a[lang], '']).concat([['bravo', lang === 'it' ? 'Bravo!' : 'Well done!', 'Quando trova una coppia']])],
-      ['Numeri da 11 a 20 (per il gioco della frutta)', NUM[lang].slice(10).map((w, i) => ['n' + (i + 11), (i + 11) + ' — ' + w, ''])],
+      ['Unisci i puntini', Voce.DRAWINGS.map(d => ['disegno_' + d.id, d[lang], 'Quando il disegno è finito'])],
+      ['Numeri da 11 a 20 (per la frutta e i puntini)', NUM[lang].slice(10).map((w, i) => ['n' + (i + 11), (i + 11) + ' — ' + w, ''])],
     ];
   }
 

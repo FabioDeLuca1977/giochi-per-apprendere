@@ -38,6 +38,20 @@
     { id: 'rana',     emoji: '🐸', it: 'La rana',     en: 'Frog' },
   ];
 
+  // I disegni di "Unisci i puntini"
+  const DRAWINGS = [
+    { id: 'casa',      it: 'Una casa!',      en: 'A house!' },
+    { id: 'cuore',     it: 'Un cuore!',      en: 'A heart!' },
+    { id: 'stella',    it: 'Una stella!',    en: 'A star!' },
+    { id: 'pesce',     it: 'Un pesce!',      en: 'A fish!' },
+    { id: 'barca',     it: 'Una barca!',     en: 'A boat!' },
+    { id: 'razzo',     it: 'Un razzo!',      en: 'A rocket!' },
+    { id: 'macchina',  it: 'Una macchina!',  en: 'A car!' },
+    { id: 'farfalla',  it: 'Una farfalla!',  en: 'A butterfly!' },
+    { id: 'dinosauro', it: 'Un dinosauro!',  en: 'A dinosaur!' },
+    { id: 'castello',  it: 'Un castello!',   en: 'A castle!' },
+  ];
+
   const DB = 'franci-voce', STORE = 'clips';
   function open() {
     return new Promise((res, rej) => {
@@ -129,5 +143,5 @@
     buffers.delete(lang + ':' + id);
   }
 
-  window.Voce = { FOODS, ANIMALS, ready, play, stop, save, remove, ctx, has: (lang, id) => buffers.has(lang + ':' + id) };
+  window.Voce = { FOODS, ANIMALS, DRAWINGS, ready, play, stop, save, remove, ctx, has: (lang, id) => buffers.has(lang + ':' + id) };
 })();

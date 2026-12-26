@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Unisci i puntini</title>
+<meta name="claude:search" content="Gioco per bambini: si toccano i puntini numerati in ordine, da 1 in su, e la matita li unisce fino a far comparire un disegno colorato (casa, stella, pesce, razzo, dinosauro, castello…). Dieci disegni da 8 a 20 puntini, con la voce che dice i numeri in italiano o in inglese. Unisci i puntini, connect the dots, numeri.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3a2414">
+<link rel="apple-touch-icon" href="assets/icon-apple.png">
+<link rel="icon" href="assets/icon-192.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #fdf8e8;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; font-weight: 900; color: #fff;
+    user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  .hud {
+    position: fixed; top: 0; left: 0; right: 0; height: calc(64px + env(safe-area-inset-top)); z-index: 3;
+    padding: env(safe-area-inset-top) 10px 0; display: flex; align-items: center; gap: 8px;
+    background: #d63a94; box-shadow: 0 4px 0 #9c2069;
+  }
+  .hud a, .hud .pill {
+    color: #fff; text-decoration: none; flex: none; background: rgba(0, 0, 0, .25); border-radius: 999px;
+    height: 46px; min-width: 46px; padding: 0 14px; font-size: 22px; line-height: 46px; text-align: center;
+  }
+  .hud .title { flex: 1; font-size: clamp(16px, 4vw, 24px); text-shadow: 0 2px 0 rgba(0, 0, 0, .3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #stage {
+    position: fixed; left: 0; right: 0; bottom: 0; top: calc(64px + env(safe-area-inset-top));
+    display: grid; place-items: center;
+    /* foglio a quadretti */
+    background-color: #fdf8e8;
+    background-image: linear-gradient(rgba(60, 130, 200, .18) 1px, transparent 1px), linear-gradient(90deg, rgba(60, 130, 200, .18) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  #board { position: relative; width: var(--s, 300px); height: var(--s, 300px); }
+  #pic { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transform: scale(.94); transition: opacity .9s, transform .9s cubic-bezier(.3, 1.6, .5, 1); pointer-events: none; }
+  #board.done #pic { opacity: 1; transform: scale(1); }
+  #board.done #pic.dance { animation: dance 1.1s ease-in-out .9s infinite alternate; }
+  @keyframes dance { from { transform: rotate(-3deg) scale(1); } to { transform: rotate(3deg) scale(1.04); } }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; transition: opacity .9s; }
+  #board.done svg { opacity: .0; }
+  svg line { stroke: #2b62d9; stroke-width: 5; stroke-linecap: round; }
+  svg line.draw { animation: draw .28s ease-out backwards; }
+  @keyframes draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
+  .dot {
+    position: absolute; width: var(--d, 34px); height: var(--d, 34px); margin: calc(var(--d, 34px) / -2) 0 0 calc(var(--d, 34px) / -2);
+    border-radius: 50%; display: grid; place-items: center; font-size: calc(var(--d, 34px) * .5); line-height: 1;
+    background: #fff; color: #7a1d55; border: 3px solid #d63a94; box-shadow: 0 3px 0 rgba(0, 0, 0, .2);
+    transition: opacity .6s, background .2s; pointer-events: none;
+  }
+  .dot.hit { background: #3cc24f; border-color: #23832f; color: #fff; }
+  .dot.next { background: #ffd83a; border-color: #f0600a; color: #7a3b00; animation: beat .6s ease-in-out infinite alternate; z-index: 2; }
+  .dot.no { animation: shake .35s; }
+  #board.done .dot { opacity: 0; }
+  @keyframes beat { to { transform: scale(1.28); box-shadow: 0 3px 0 rgba(0, 0, 0, .2), 0 0 0 8px rgba(255, 216, 58, .45); } }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  #hand { position: absolute; font-size: calc(var(--d, 34px) * 1.2); pointer-events: none; z-index: 3; transition: left .7s ease-in-out, top .7s ease-in-out, opacity .3s; opacity: 0; }
+
+  .screen {
+    position: fixed; inset: 0; z-index: 10; display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2.4vh; padding: 20px; text-align: center; background: rgba(110, 20, 75, .8);
+  }
+  .screen.on { display: flex; }
+  h1 {
+    margin: 0; font-size: clamp(34px, 8vw, 76px); line-height: 1.02; color: #ffd83a;
+    -webkit-text-stroke: 2px #7a1d55; text-shadow: 0 6px 0 #7a1d55, 0 10px 18px rgba(0, 0, 0, .5);
+  }
+  .screen p { margin: 0; font-size: clamp(18px, 3.6vw, 28px); text-shadow: 0 2px 0 rgba(0, 0, 0, .5); }
+  .play {
+    border: 0; cursor: pointer; font: inherit; color: #fff; font-size: clamp(26px, 5.5vw, 44px);
+    padding: .45em 1.5em; border-radius: 999px; background: linear-gradient(#ff9a2e, #f0600a);
+    box-shadow: 0 7px 0 #a63c00, 0 14px 22px rgba(0, 0, 0, .45); text-shadow: 0 3px 0 rgba(0, 0, 0, .3);
+  }
+  .play:active { transform: translateY(5px); box-shadow: 0 2px 0 #a63c00; }
+  .alt {
+    border: 0; cursor: pointer; font: inherit; color: #fff; font-size: clamp(17px, 3.2vw, 24px); text-decoration: none; display: inline-block;
+    padding: .5em 1.1em; border-radius: 999px; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35);
+  }
+  .hero { height: min(22vh, 150px); filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .4)); animation: bounce 1.2s ease-in-out infinite alternate; }
+  @keyframes bounce { to { transform: translateY(-10px) scale(1.05); } }
+  #bar {
+    position: fixed; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 5; display: none;
+    flex-wrap: wrap; justify-content: center; gap: 10px; padding: 0 12px;
+  }
+  #bar.on { display: flex; animation: up .5s 1s backwards; }
+  #bar .play { font-size: clamp(22px, 4.5vw, 34px); }
+  @keyframes up { from { transform: translateY(120px); } }
+  .conf { position: fixed; top: -24px; z-index: 11; width: 12px; height: 18px; border-radius: 3px; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translate(var(--sx), 112vh) rotate(900deg); } }
+</style>
+</head>
+<body>
+
+<div class="hud">
+  <a href="index.html" aria-label="Tutti i giochi">🏠</a>
+  <div class="title" id="title">Disegno 1</div>
+  <div class="pill" id="count">✏️ 0/8</div>
+</div>
+<div id="stage">
+  <div id="board">
+    <img id="pic" alt="">
+    <svg id="lines"></svg>
+    <div id="hand">👆</div>
+  </div>
+</div>
+<div id="bar">
+  <button class="play" id="btnNext">Avanti ▶</button>
+  <button class="alt" id="btnReplay">↺ Rifai</button>
+</div>
+
+<div class="screen on" id="start">
+  <img class="hero" src="assets/puntini/stella.png" alt="">
+  <h1>Unisci i puntini</h1>
+  <p>Tocca i numeri in ordine: 1, 2, 3…<br>e scopri che disegno compare!</p>
+  <button class="play" id="btnStart">Gioca</button>
+  <button class="alt" id="btnRestart" hidden>Ricomincia dal primo disegno</button>
+  <a class="alt" href="index.html">🏠 Tutti i giochi</a>
+</div>
+
+<script src="voce.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  // I puntini di ogni disegno: posizioni in frazioni dell'immagine (0 = sinistra/alto, 1 = destra/basso), in ordine
+  const POINTS = {
+    casa: [[0.483,0.069],[0.611,0.158],[0.831,0.119],[0.925,0.472],[0.894,0.919],[0.053,0.875],[0.167,0.7],[0.078,0.458]],
+    cuore: [[0.281,0.092],[0.511,0.203],[0.792,0.106],[0.936,0.261],[0.875,0.55],[0.514,0.903],[0.064,0.436],[0.089,0.219]],
+    stella: [[0.492,0.064],[0.672,0.311],[0.944,0.439],[0.775,0.625],[0.769,0.925],[0.489,0.828],[0.217,0.928],[0.217,0.619],[0.053,0.406],[0.325,0.311]],
+    pesce: [[0.503,0.122],[0.664,0.192],[0.719,0.397],[0.875,0.308],[0.947,0.425],[0.878,0.742],[0.697,0.664],[0.464,0.872],[0.131,0.694],[0.05,0.503]],
+    barca: [[0.483,0.047],[0.733,0.117],[0.536,0.208],[0.747,0.397],[0.872,0.636],[0.536,0.675],[0.894,0.744],[0.753,0.936],[0.258,0.939],[0.094,0.742]],
+    razzo: [[0.494,0.047],[0.611,0.125],[0.714,0.325],[0.728,0.589],[0.842,0.781],[0.789,0.933],[0.672,0.825],[0.511,0.95],[0.328,0.822],[0.164,0.886],[0.161,0.742],[0.306,0.306]],
+    macchina: [[0.478,0.192],[0.681,0.206],[0.781,0.275],[0.917,0.489],[0.925,0.703],[0.764,0.8],[0.6,0.714],[0.433,0.714],[0.269,0.8],[0.05,0.681],[0.097,0.472],[0.369,0.228]],
+    farfalla: [[0.803,0.136],[0.95,0.272],[0.908,0.483],[0.792,0.592],[0.825,0.806],[0.703,0.856],[0.447,0.739],[0.328,0.844],[0.197,0.836],[0.2,0.592],[0.058,0.394],[0.083,0.192],[0.244,0.144],[0.556,0.314]],
+    dinosauro: [[0.289,0.047],[0.458,0.144],[0.428,0.461],[0.606,0.442],[0.8,0.669],[0.95,0.647],[0.908,0.761],[0.703,0.925],[0.539,0.839],[0.428,0.947],[0.144,0.881],[0.203,0.703],[0.189,0.567],[0.233,0.408],[0.086,0.322],[0.05,0.217]],
+    castello: [[0.5,0.047],[0.642,0.106],[0.517,0.164],[0.658,0.364],[0.636,0.481],[0.789,0.194],[0.922,0.244],[0.811,0.303],[0.928,0.472],[0.894,0.578],[0.914,0.917],[0.808,0.95],[0.108,0.942],[0.103,0.572],[0.069,0.464],[0.133,0.367],[0.317,0.217],[0.228,0.294],[0.361,0.575],[0.339,0.364]],
+  };
+  const DRAWINGS = Voce.DRAWINGS;
+  const NUM = {
+    it: ['uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci', 'undici', 'dodici', 'tredici', 'quattordici', 'quindici', 'sedici', 'diciassette', 'diciotto', 'diciannove', 'venti'],
+    en: ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'],
+  };
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+
+  // ---------- Audio ----------
+  let ac = null;
+  const muted = () => store.get('franci-muto') === '1';
+  function audio() {
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (ac && ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function tone(freq, to, dur, vol, type, delay) {
+    if (muted() || !audio()) return;
+    const t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0); o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur);
+  }
+  const sfx = {
+    dot(n) { const f = 392 * Math.pow(1.0595, [0, 2, 4, 5, 7, 9, 11, 12][n % 8] + 12 * Math.floor(n / 8)); tone(f, f, 0.16, 0.16, 'triangle'); },
+    no()   { tone(240, 170, 0.2, 0.1, 'sine'); },
+    win()  { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.2, 0.16, 'triangle', i * 0.11)); },
+  };
+  const langKey = () => (store.get('franci-voce') || 'it').slice(0, 2) === 'en' ? 'en' : 'it';
+  // la tua voce se registrata, altrimenti quella del telefono
+  function say(text, ids) {
+    const lang = store.get('franci-voce') === null ? 'it-IT' : store.get('franci-voce');
+    if (muted() || !lang) return;
+    if (window.Voce) { if (ids && Voce.play(lang.slice(0, 2), ids)) { try { speechSynthesis.cancel(); } catch (e) {} return; } Voce.stop(); }
+    try {
+      const u = new SpeechSynthesisUtterance(String(text));
+      u.lang = lang; speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  // ---------- Stato ----------
+  let level = Math.min(DRAWINGS.length - 1, Math.max(0, parseInt(store.get('franci-puntini-disegno'), 10) || 0));
+  let pts = [], dots = [], next = 0, done = false, S = 300, idle = 0, timers = [];
+  const board = $('board'), svg = $('lines'), hand = $('hand');
+  const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+  function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); }
+
+  function layout() {
+    const box = $('stage').getBoundingClientRect();
+    S = Math.max(160, Math.floor(Math.min(box.width - 16, box.height - 16, 760)));
+    board.style.setProperty('--s', S + 'px');
+    board.style.setProperty('--d', Math.max(26, Math.min(46, S * 0.085)) + 'px');
+    svg.setAttribute('viewBox', '0 0 ' + S + ' ' + S);
+    dots.forEach((d, i) => { d.style.left = pts[i][0] * S + 'px'; d.style.top = pts[i][1] * S + 'px'; });
+    [...svg.children].forEach(l => {
+      const a = pts[+l.dataset.a], b = pts[+l.dataset.b];
+      l.setAttribute('x1', a[0] * S); l.setAttribute('y1', a[1] * S); l.setAttribute('x2', b[0] * S); l.setAttribute('y2', b[1] * S);
+      l.classList.remove('draw');
+    });
+    placeHand();
+  }
+  window.addEventListener('resize', layout);
+
+  function loadLevel() {
+    timers.forEach(clearTimeout); timers = [];
+    const d = DRAWINGS[level];
+    pts = POINTS[d.id]; next = 0; done = false; idle = 0;
+    // il disegno vecchio sparisce di colpo, così quello nuovo non si intravede
+    $('pic').style.transition = 'none'; board.classList.remove('done'); $('pic').classList.remove('dance');
+    void $('pic').offsetWidth; $('pic').style.transition = '';
+    $('bar').classList.remove('on'); $('pic').src = 'assets/puntini/' + d.id + '.png';
+    svg.textContent = ''; dots.forEach(x => x.remove());
+    dots = pts.map((p, i) => { const el = document.createElement('div'); el.className = 'dot'; el.textContent = i + 1; board.appendChild(el); return el; });
+    $('title').textContent = 'Disegno ' + (level + 1) + ' di ' + DRAWINGS.length;
+    mark(); layout();
+  }
+  function mark() {
+    dots.forEach((el, i) => { el.classList.toggle('hit', i < next); el.classList.toggle('next', i === next && !done); });
+    $('count').textContent = '✏️ ' + next + '/' + pts.length;
+  }
+  function placeHand() {
+    const p = pts[next];
+    if (!p || done || level > 0 || idle < 2) { hand.style.opacity = 0; return; }
+    hand.style.left = (p[0] * S - 6) + 'px'; hand.style.top = (p[1] * S + 4) + 'px'; hand.style.opacity = 1;
+  }
+  setInterval(() => { idle++; placeHand(); }, 1500);   // nel primo disegno, se sta fermo, un ditino indica il prossimo numero
+
+  function line(a, b) {
+    const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    const x1 = pts[a][0] * S, y1 = pts[a][1] * S, x2 = pts[b][0] * S, y2 = pts[b][1] * S, len = Math.hypot(x2 - x1, y2 - y1);
+    l.dataset.a = a; l.dataset.b = b;
+    l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2);
+    l.style.strokeDasharray = len; l.style.setProperty('--len', len); l.classList.add('draw');
+    svg.appendChild(l);
+    later(() => { l.style.strokeDasharray = ''; l.classList.remove('draw'); }, 320);
+  }
+
+  function hitDot(i) {
+    idle = 0;
+    if (next > 0) line(next - 1, i);
+    next++; sfx.dot(i);
+    say(NUM[langKey()][i] || String(i + 1), ['n' + (i + 1)]);
+    mark(); placeHand();
+    if (next === pts.length) later(finish, 550);
+  }
+  function finish() {
+    done = true; line(pts.length - 1, 0); mark();
+    later(() => {
+      board.classList.add('done'); $('pic').classList.add('dance');
+      sfx.win(); confetti();
+      const d = DRAWINGS[level], last = level === DRAWINGS.length - 1;
+      later(() => say(d[langKey()], ['disegno_' + d.id]), 700);
+      store.set('franci-puntini-disegno', String(last ? 0 : level + 1));
+      $('btnNext').textContent = last ? '↺ Ricomincia' : 'Avanti ▶';
+      $('bar').classList.add('on');
+    }, 450);
+  }
+
+  // tocco (o dito che scorre): vale il puntino più vicino al dito
+  function touch(e, tap) {
+    if (done || !pts.length || next >= pts.length) return;
+    const r = board.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const reach = Math.max(30, S * 0.075);
+    let best = -1, bd = reach;
+    pts.forEach((p, i) => { const d = Math.hypot(p[0] * S - x, p[1] * S - y); if (d < bd) { bd = d; best = i; } });
+    const dn = Math.hypot(pts[next][0] * S - x, pts[next][1] * S - y);
+    if (dn < reach && (best === next || dn < reach * 0.8)) { hitDot(next); return; }
+    if (tap && best >= next) {                 // ha toccato un numero che viene dopo
+      const el = dots[best]; el.classList.remove('no'); void el.offsetWidth; el.classList.add('no'); sfx.no(); idle = 2; placeHand();
+    }
+  }
+  let down = false;
+  $('stage').addEventListener('pointerdown', e => { audio(); down = true; touch(e, true); });
+  $('stage').addEventListener('pointermove', e => { if (down) touch(e, false); });
+  window.addEventListener('pointerup', () => { down = false; });
+  window.addEventListener('pointercancel', () => { down = false; });
+
+  function confetti() {
+    const cols = ['#ffd83a', '#ff5a4d', '#3cc24f', '#1f8fd6', '#e24fa5', '#fff'];
+    for (let i = 0; i < 70; i++) {
+      const c = document.createElement('div');
+      c.className = 'conf'; c.style.left = Math.random() * 100 + 'vw'; c.style.background = cols[i % cols.length];
+      c.style.setProperty('--sx', (Math.random() * 30 - 15) + 'vw');
+      c.style.animationDuration = (1.6 + Math.random() * 1.6) + 's'; c.style.animationDelay = Math.random() * .5 + 's';
+      document.body.appendChild(c); setTimeout(() => c.remove(), 4000);
+    }
+  }
+
+  // ---------- Pulsanti ----------
+  $('btnStart').onclick = () => { audio(); show(''); loadLevel(); };
+  $('btnRestart').onclick = () => { audio(); level = 0; store.set('franci-puntini-disegno', '0'); show(''); loadLevel(); };
+  $('btnNext').onclick = () => { level = level === DRAWINGS.length - 1 ? 0 : level + 1; loadLevel(); };
+  $('btnReplay').onclick = () => loadLevel();
+  if (level > 0) { $('btnStart').textContent = 'Continua (disegno ' + (level + 1) + ')'; $('btnRestart').hidden = false; }
+
+  window.__puntini = {
+    get level() { return level; }, set level(v) { level = v; loadLevel(); },
+    get next() { return next; }, get done() { return done; }, get pts() { return pts; }, get size() { return S; },
+    tapAt(i, drag) { const r = board.getBoundingClientRect(); touch({ clientX: r.left + pts[i][0] * S, clientY: r.top + pts[i][1] * S }, !drag); },
+  };
+
+  try {
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
