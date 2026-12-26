@@ -57,6 +57,14 @@
     color: #fff; text-decoration: none; font-size: clamp(17px, 3.2vw, 24px); padding: .5em 1.1em; border-radius: 999px;
     background: rgba(0, 0, 0, .5); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35);
   }
+  /* la lingua in cui la voce dice numeri, colori, animali… */
+  .langs { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .lang {
+    border: 0; cursor: pointer; font: inherit; color: #fff; font-size: clamp(18px, 3.6vw, 26px); padding: .5em 1.1em; border-radius: 999px;
+    background: rgba(0, 0, 0, .5); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35);
+  }
+  .lang.on { background: #ffd83a; color: #5a2c00; box-shadow: 0 5px 0 #b98a00; }
+  .lang:active { transform: translateY(3px); }
   .soon { filter: saturate(.45) brightness(.72); }
   .soon::after {
     content: "Presto!"; position: absolute; top: 14px; right: -36px; transform: rotate(35deg);
@@ -69,6 +77,10 @@
 <main>
   <h1>I giochi di Franci</h1>
   <div class="grid" id="grid"></div>
+  <div class="langs" role="group" aria-label="Lingua della voce">
+    <button class="lang" data-lang="it-IT">🇮🇹 Italiano</button>
+    <button class="lang" data-lang="en-GB">🇬🇧 English</button>
+  </div>
   <a class="voice" href="voce.html">🎙️ La mia voce</a>
 </main>
 
@@ -123,6 +135,20 @@
       im.src = options[i][0];
     })(0);
   }
+
+  // ---------- Lingua della voce: vale per tutti i giochi ----------
+  const langs = [...document.querySelectorAll('.lang')];
+  function current() { let v = null; try { v = localStorage.getItem('franci-voce'); } catch (e) {} return v === null ? 'it-IT' : v; }
+  function mark() { const c = current().slice(0, 2); for (const b of langs) b.classList.toggle('on', c !== '' && b.dataset.lang.slice(0, 2) === c); }
+  for (const b of langs) b.onclick = () => {
+    try { localStorage.setItem('franci-voce', b.dataset.lang); } catch (e) {}
+    mark();
+    try {                                          // fa sentire subito in che lingua si giocherà
+      const u = new SpeechSynthesisUtterance(b.dataset.lang.startsWith('en') ? "Let's play in English! One, two, three!" : 'Giochiamo in italiano! Uno, due, tre!');
+      u.lang = b.dataset.lang; speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  };
+  mark();
 
   try {
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
