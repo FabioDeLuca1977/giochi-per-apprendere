@@ -37,8 +37,9 @@
     width: 100%; height: calc(100% - 64px - env(safe-area-inset-top)); cursor: crosshair;
     /* foglio a quadretti */
     background-color: #fdf8e8;
-    background-image: linear-gradient(rgba(60, 130, 200, .18) 1px, transparent 1px), linear-gradient(90deg, rgba(60, 130, 200, .18) 1px, transparent 1px);
-    background-size: 28px 28px;
+    background-image: linear-gradient(rgba(60, 130, 200, .18) 1px, transparent 1px), linear-gradient(90deg, rgba(60, 130, 200, .18) 1px, transparent 1px),
+      linear-gradient(rgba(253, 248, 232, .72), rgba(253, 248, 232, .72)), url(assets/sfondi/palline.jpg);
+    background-size: 28px 28px, 28px 28px, cover, cover; background-position: 0 0, 0 0, center, center;
   }
   .screen {
     position: fixed; inset: 0; z-index: 10; display: none; flex-direction: column; align-items: center; justify-content: center;

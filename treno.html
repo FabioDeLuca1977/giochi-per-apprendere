@@ -29,9 +29,9 @@
   #stage {
     position: fixed; left: 0; right: 0; bottom: 0; top: calc(64px + env(safe-area-inset-top));
     display: flex; flex-direction: column; overflow: hidden;
-    background: linear-gradient(#8fd3f7, #d6f1ff 62%);
+    background: linear-gradient(rgba(255, 255, 255, .3), rgba(255, 255, 255, .3)), url(assets/sfondi/macchinine.jpg) center bottom / cover no-repeat #dff0ff;
   }
-  .cloud { position: absolute; top: 6%; left: -30%; width: 22vmin; height: 8vmin; background: #fff; border-radius: 99px; opacity: .85; animation: drift 38s linear infinite; }
+  .cloud { display: none; position: absolute; top: 6%; left: -30%; width: 22vmin; height: 8vmin; background: #fff; border-radius: 99px; opacity: .85; animation: drift 38s linear infinite; }
   .cloud::before { content: ""; position: absolute; left: 22%; top: -55%; width: 50%; height: 130%; background: #fff; border-radius: 50%; }
   .cloud.b { top: 18%; animation-duration: 55s; animation-delay: -20s; transform: scale(.7); }
   @keyframes drift { to { left: 110%; } }
@@ -48,7 +48,7 @@
   @keyframes pop { 40% { transform: scale(1.15) rotate(-4deg); } 70% { transform: scale(.96) rotate(3deg); } }
 
   /* il treno */
-  #rail { flex: none; position: relative; z-index: 1; padding-bottom: 14px; background: linear-gradient(transparent calc(100% - 26px), #6cc04a calc(100% - 26px)); }
+  #rail { flex: none; position: relative; z-index: 1; padding-bottom: 14px; background: linear-gradient(transparent calc(100% - 26px), #3a3f47 calc(100% - 26px)); }
   #rail::after { content: ""; position: absolute; left: 0; right: 0; bottom: 14px; height: 7px; background: repeating-linear-gradient(90deg, #7a4a21 0 10px, transparent 10px 26px), linear-gradient(#555 0 3px, transparent 3px); }
   #train { display: flex; align-items: flex-end; justify-content: center; position: relative; z-index: 1; transform: translateX(-120vw); }
   #train.in { transform: none; transition: transform 1.3s cubic-bezier(.2, .9, .3, 1); }
