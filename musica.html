@@ -121,7 +121,7 @@
 
 <div class="screen" id="win">
   <img class="hero" src="assets/biglie/coppa.png" alt="">
-  <h1 id="winTitle">Bravo Franci!</h1>
+  <h1 id="winTitle">Bravo!</h1>
   <button class="play" id="btnNext">Avanti ▶</button>
   <button class="alt" id="btnAgain">↺ Ancora</button>
   <button class="alt" id="btnBack">🎼 Cambia gioco</button>
@@ -318,7 +318,7 @@
     winKind = kind; clearAll();
     const lastEcho = echoLevel === ECHO.length - 1;
     if (kind === 'echo') { store.set('franci-musica-livello', String(lastEcho ? 0 : echoLevel + 1)); }
-    $('winTitle').textContent = kind === 'echo' && lastEcho ? 'Campione!' : 'Bravo Franci!';
+    $('winTitle').textContent = kind === 'echo' && lastEcho ? 'Campione!' : 'Bravo!';
     $('btnNext').textContent = kind === 'echo' ? (lastEcho ? '↺ Ricomincia' : 'Avanti ▶') : 'Un\'altra canzone ▶';
     sfx.win(); confetti(); show('win'); later(() => say('bravo'), 500);
     setEchoSub();

@@ -94,7 +94,7 @@
 
 <div class="screen" id="win">
   <img class="cup" src="assets/biglie/coppa.png" alt="">
-  <h1 id="winTitle">Bravo Franci!</h1>
+  <h1 id="winTitle">Bravo!</h1>
   <div class="stars" id="winStars"></div>
   <button class="play" id="btnNext">Avanti ▶</button>
   <button class="alt" id="btnReplay">↺ Rifai questa pista</button>
@@ -325,7 +325,7 @@
     won = true; running = false; sfx.win();
     const n = got.filter(Boolean).length, last = level === LEVELS.length - 1;
     if (!last) store.set('franci-biglie-pista', level + 1);
-    $('winTitle').textContent = last ? 'Tutte le piste finite!' : 'Bravo Franci!';
+    $('winTitle').textContent = last ? 'Tutte le piste finite!' : 'Bravo!';
     $('btnNext').textContent = last ? 'Ricomincia ▶' : 'Avanti ▶';
     const box = $('winStars'); box.innerHTML = '';
     got.forEach((g, i) => { const s = new Image(); s.src = 'assets/star.png'; s.alt = ''; if (i < n) { s.className = 'on'; s.style.animationDelay = i * 0.25 + 's'; } box.appendChild(s); });

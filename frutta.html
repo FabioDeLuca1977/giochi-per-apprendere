@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Taglia la frutta, Franci!</title>
+<title>Taglia la frutta!</title>
 <meta name="claude:search" content="Gioco per bambini in cui si taglia la frutta che salta sullo schermo trascinando il dito o il mouse, evitando le bombe. Ogni frutto vale un punto, tre cuori di vita, combo e record. Grafica a cartone colorata su un banco del mercato in legno. Gioco arcade di taglio della frutta, fruit slicing game.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#3a2414">
@@ -119,7 +119,7 @@
 
 <div class="screen on" id="start">
   <img class="mascot" alt="">
-  <h1>Taglia la frutta,<br>Franci!</h1>
+  <h1>Taglia la frutta!</h1>
   <div class="hint">
     <span><img src="assets/watermelon.png" alt=""><p>Taglia la frutta</p></span>
     <span><img src="assets/bomb.png" alt=""><p>Non toccare le bombe!</p></span>
@@ -159,7 +159,7 @@
 
 <div class="screen" id="over">
   <img class="mascot" alt="">
-  <h1 id="overTitle">Bravo Franci!</h1>
+  <h1 id="overTitle">Bravo!</h1>
   <p class="big">Frutti tagliati: <span id="finalScore">0</span></p>
   <p id="bestOver"></p>
   <button class="play" id="btnAgain">Gioca ancora</button>
@@ -326,7 +326,7 @@
     state = 'over';
     const isRecord = score > best;
     if (isRecord) { best = score; store.set(recordKey(), best); }
-    $('overTitle').textContent = isRecord && score > 0 ? 'Nuovo record!' : timeUp ? 'Tempo scaduto!' : 'Bravo Franci!';
+    $('overTitle').textContent = isRecord && score > 0 ? 'Nuovo record!' : timeUp ? 'Tempo scaduto!' : 'Bravo!';
     $('finalScore').textContent = score;
     $('bestOver').textContent = bestText();
     show('over'); sfx.over();

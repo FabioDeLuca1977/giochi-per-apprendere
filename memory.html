@@ -112,7 +112,7 @@
 
 <div class="screen" id="win">
   <img class="cup" src="assets/biglie/coppa.png" alt="">
-  <h1 id="winTitle">Bravo Franci!</h1>
+  <h1 id="winTitle">Bravo!</h1>
   <div class="stars" id="winStars"></div>
   <button class="play" id="btnNext">Avanti ▶</button>
   <button class="alt" id="btnReplay">↺ Rigioca questo livello</button>
@@ -282,7 +282,7 @@
       if (i < n) { im.className = 'on'; im.style.animationDelay = (0.3 + i * 0.25) + 's'; }
       box.appendChild(im);
     }
-    $('winTitle').textContent = last ? 'Campione!' : 'Bravo Franci!';
+    $('winTitle').textContent = last ? 'Campione!' : 'Bravo!';
     $('btnNext').textContent = last ? '↺ Ricomincia' : 'Avanti ▶';
     store.set('franci-memory-livello', String(last ? 0 : level + 1));
     sfx.win(); confetti(); show('win');

@@ -1,7 +1,7 @@
 {
-  "name": "I giochi di Franci",
-  "short_name": "Giochi Franci",
-  "description": "I giochi di Franci, tutti in un posto.",
+  "name": "I giochi online di Balloons Zone",
+  "short_name": "Giochi Balloons Zone",
+  "description": "I giochi online di Balloons Zone, tutti in un posto.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",
