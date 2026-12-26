@@ -95,6 +95,7 @@
       ['Memory degli animali', Voce.ANIMALS.map(a => ['animale_' + a.id, a[lang], '']).concat([['bravo', lang === 'it' ? 'Bravo!' : 'Well done!', 'Quando trova una coppia']])],
       ['Unisci i puntini', Voce.DRAWINGS.map(d => ['disegno_' + d.id, d[lang], 'Quando il disegno è finito'])],
       ...(lang === 'it' ? [['Lettere del trenino', Object.entries(Voce.LETTERS).map(([k, v]) => ['lettera_' + k, k.toUpperCase() + ' — ' + v, ''])]] : []),
+      ['Acchiappa i colori', Voce.COLORS.map(c => ['prendi_' + c.id, c[lang], ''])],
       ['Numeri da 11 a 20 (per la frutta e i puntini)', NUM[lang].slice(10).map((w, i) => ['n' + (i + 11), (i + 11) + ' — ' + w, ''])],
     ];
   }

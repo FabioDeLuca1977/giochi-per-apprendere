@@ -55,6 +55,16 @@
   // Le lettere del trenino: come si chiamano
   const LETTERS = { a: 'la a', b: 'la bi', c: 'la ci', e: 'la e', g: 'la gi', l: 'la elle', m: 'la emme', n: 'la enne', o: 'la o', p: 'la pi', r: 'la erre', s: 'la esse', t: 'la ti', u: 'la u', v: 'la vu', z: 'la zeta' };
 
+  // I colori di "Acchiappa i colori"
+  const COLORS = [
+    { id: 'rosso',     it: 'Prendi le palline rosse!',     en: 'Catch the red balls!' },
+    { id: 'blu',       it: 'Prendi le palline blu!',       en: 'Catch the blue balls!' },
+    { id: 'giallo',    it: 'Prendi le palline gialle!',    en: 'Catch the yellow balls!' },
+    { id: 'verde',     it: 'Prendi le palline verdi!',     en: 'Catch the green balls!' },
+    { id: 'arancione', it: 'Prendi le palline arancioni!', en: 'Catch the orange balls!' },
+    { id: 'viola',     it: 'Prendi le palline viola!',     en: 'Catch the purple balls!' },
+  ];
+
   const DB = 'franci-voce', STORE = 'clips';
   function open() {
     return new Promise((res, rej) => {
@@ -146,5 +156,5 @@
     buffers.delete(lang + ':' + id);
   }
 
-  window.Voce = { FOODS, ANIMALS, DRAWINGS, LETTERS, ready, play, stop, save, remove, ctx, has: (lang, id) => buffers.has(lang + ':' + id) };
+  window.Voce = { FOODS, ANIMALS, DRAWINGS, LETTERS, COLORS, ready, play, stop, save, remove, ctx, has: (lang, id) => buffers.has(lang + ':' + id) };
 })();

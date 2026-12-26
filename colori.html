@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Acchiappa i colori</title>
+<meta name="claude:search" content="Gioco per bambini per imparare i colori: dal cielo cadono palline colorate e il bambino muove un cestino col dito per prendere solo quelle del colore che dice la voce (rosse, blu, gialle, verdi, arancioni, viola). Cinque livelli sempre più veloci. Colori, attenzione, ascolto, riflessi.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3a2414">
+<link rel="apple-touch-icon" href="assets/icon-apple.png">
+<link rel="icon" href="assets/icon-192.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #7cc8f5;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; font-weight: 900; color: #fff;
+    user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  .hud {
+    position: fixed; top: 0; left: 0; right: 0; height: calc(64px + env(safe-area-inset-top)); z-index: 3;
+    padding: env(safe-area-inset-top) 10px 0; display: flex; align-items: center; gap: 8px;
+    background: #12a5a0; box-shadow: 0 4px 0 #0b6f6c;
+  }
+  .hud a, .hud .pill {
+    color: #fff; text-decoration: none; flex: none; background: rgba(0, 0, 0, .25); border-radius: 999px;
+    height: 46px; min-width: 46px; padding: 0 14px; font-size: 22px; line-height: 46px; text-align: center;
+  }
+  .hud .title { flex: 1; font-size: clamp(16px, 4vw, 24px); text-shadow: 0 2px 0 rgba(0, 0, 0, .3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  canvas {
+    position: fixed; left: 0; right: 0; bottom: 0; top: calc(64px + env(safe-area-inset-top)); display: block;
+    width: 100%; height: calc(100% - 64px - env(safe-area-inset-top));
+    background: linear-gradient(#7cc8f5, #d8f2ff 70%, #8fd46a 70%, #5fb540);
+  }
+  /* il cartello con il colore da prendere */
+  #goal {
+    position: fixed; z-index: 2; left: 50%; top: calc(74px + env(safe-area-inset-top)); transform: translateX(-50%);
+    display: none; align-items: center; gap: 10px; padding: 8px 16px 8px 10px; border-radius: 999px;
+    background: rgba(255, 255, 255, .92); color: #24323d; box-shadow: 0 5px 0 rgba(0, 0, 0, .18); white-space: nowrap;
+    font-size: clamp(18px, 4.4vw, 28px);
+  }
+  #goal.on { display: flex; }
+  #goal.pop { animation: pop .5s; }
+  @keyframes pop { 40% { transform: translateX(-50%) scale(1.2); } }
+  #goal .ball { width: 1.7em; height: 1.7em; border-radius: 50%; flex: none; background: radial-gradient(circle at 34% 30%, #fff 0 8%, var(--c) 34%, var(--d) 100%); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--d); }
+  #goal .pips { display: flex; gap: 5px; }
+  #goal .pips i { width: .62em; height: .62em; border-radius: 50%; background: #d3dbe0; }
+  #goal .pips i.on { background: var(--c); box-shadow: 0 0 0 2px var(--d); }
+
+  .screen {
+    position: fixed; inset: 0; z-index: 10; display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2.4vh; padding: 20px; text-align: center; background: rgba(6, 70, 68, .82);
+  }
+  .screen.on { display: flex; }
+  h1 {
+    margin: 0; font-size: clamp(34px, 8vw, 76px); line-height: 1.02; color: #ffd83a;
+    -webkit-text-stroke: 2px #0b5a57; text-shadow: 0 6px 0 #0b5a57, 0 10px 18px rgba(0, 0, 0, .5);
+  }
+  .screen p { margin: 0; font-size: clamp(18px, 3.6vw, 28px); text-shadow: 0 2px 0 rgba(0, 0, 0, .5); }
+  .stars { display: flex; gap: 8px; min-height: 60px; }
+  .stars img { height: 60px; filter: grayscale(1) brightness(.5); opacity: .6; }
+  .stars img.on { filter: none; opacity: 1; animation: star .4s backwards; }
+  @keyframes star { from { transform: scale(0) rotate(-90deg); } 70% { transform: scale(1.25); } }
+  .play {
+    border: 0; cursor: pointer; font: inherit; color: #fff; font-size: clamp(26px, 5.5vw, 44px);
+    padding: .45em 1.5em; border-radius: 999px; background: linear-gradient(#ff9a2e, #f0600a);
+    box-shadow: 0 7px 0 #a63c00, 0 14px 22px rgba(0, 0, 0, .45); text-shadow: 0 3px 0 rgba(0, 0, 0, .3);
+  }
+  .play:active { transform: translateY(5px); box-shadow: 0 2px 0 #a63c00; }
+  .alt {
+    border: 0; cursor: pointer; font: inherit; color: #fff; font-size: clamp(17px, 3.2vw, 24px); text-decoration: none; display: inline-block;
+    padding: .5em 1.1em; border-radius: 999px; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35);
+  }
+  .hero { height: min(22vh, 150px); filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .4)); animation: bounce 1.2s ease-in-out infinite alternate; }
+  @keyframes bounce { to { transform: translateY(-10px) scale(1.05); } }
+  .conf { position: fixed; top: -24px; z-index: 11; width: 12px; height: 18px; border-radius: 3px; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translate(var(--sx), 112vh) rotate(900deg); } }
+</style>
+</head>
+<body>
+
+<div class="hud">
+  <a href="index.html" aria-label="Tutti i giochi">🏠</a>
+  <div class="title" id="title">Livello 1</div>
+  <div class="pill" id="count">🎨 1/4</div>
+</div>
+<canvas id="c"></canvas>
+<div id="goal"><span class="ball"></span><span id="goalText"></span><span class="pips" id="pips"></span></div>
+
+<div class="screen on" id="start">
+  <img class="hero" src="assets/colori/cestino.png" alt="">
+  <h1>Acchiappa i colori</h1>
+  <p>Muovi il cestino col dito<br>e prendi solo le palline del colore giusto!</p>
+  <button class="play" id="btnStart">Gioca</button>
+  <button class="alt" id="btnRestart" hidden>Ricomincia dal livello 1</button>
+  <a class="alt" href="index.html">🏠 Tutti i giochi</a>
+</div>
+
+<div class="screen" id="win">
+  <img class="hero" src="assets/biglie/coppa.png" alt="">
+  <h1 id="winTitle">Bravo Franci!</h1>
+  <div class="stars" id="winStars"></div>
+  <button class="play" id="btnNext">Avanti ▶</button>
+  <button class="alt" id="btnReplay">↺ Rigioca questo livello</button>
+  <a class="alt" href="index.html">🏠 Tutti i giochi</a>
+</div>
+
+<script src="voce.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  // I colori: c = chiaro, d = scuro · it/en = cosa dice la voce · label = cosa c'è scritto sul cartello
+  const COLORS = [
+    { id: 'rosso',     c: '#ff4b3e', d: '#b3160c', it: 'Prendi le palline rosse!',     en: 'Catch the red balls!',    label: { it: 'ROSSE', en: 'RED' } },
+    { id: 'blu',       c: '#2f8cff', d: '#0e4fae', it: 'Prendi le palline blu!',       en: 'Catch the blue balls!',   label: { it: 'BLU', en: 'BLUE' } },
+    { id: 'giallo',    c: '#ffd426', d: '#c28a00', it: 'Prendi le palline gialle!',    en: 'Catch the yellow balls!', label: { it: 'GIALLE', en: 'YELLOW' } },
+    { id: 'verde',     c: '#3fcb4f', d: '#187a26', it: 'Prendi le palline verdi!',     en: 'Catch the green balls!',  label: { it: 'VERDI', en: 'GREEN' } },
+    { id: 'arancione', c: '#ff9426', d: '#b85300', it: 'Prendi le palline arancioni!', en: 'Catch the orange balls!', label: { it: 'ARANCIONI', en: 'ORANGE' } },
+    { id: 'viola',     c: '#a35cf0', d: '#5a1fa8', it: 'Prendi le palline viola!',     en: 'Catch the purple balls!', label: { it: 'VIOLA', en: 'PURPLE' } },
+  ];
+  // I livelli: quanti colori cadono, quanto veloci (frazione dello schermo al secondo), ogni quanto (secondi)
+  const LEVELS = [
+    { colors: 3, speed: .20, every: 1.15 },
+    { colors: 4, speed: .24, every: 1.0 },
+    { colors: 5, speed: .28, every: .9 },
+    { colors: 6, speed: .32, every: .8 },
+    { colors: 6, speed: .38, every: .68 },
+  ];
+  const ROUNDS = 4, NEED = 5;                 // colori da prendere in un livello · palline per ogni colore
+  const NUM = {
+    it: ['uno', 'due', 'tre', 'quattro', 'cinque'], en: ['one', 'two', 'three', 'four', 'five'],
+  };
+
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+  const basketImg = new Image(); basketImg.src = 'assets/colori/cestino.png';
+
+  // ---------- Audio ----------
+  let ac = null;
+  const muted = () => store.get('franci-muto') === '1';
+  function audio() {
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (ac && ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function tone(freq, to, dur, vol, type, delay) {
+    if (muted() || !audio()) return;
+    const t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0); o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur);
+  }
+  const sfx = {
+    yes(n) { const f = 523 * Math.pow(1.122, n); tone(f, f * 1.5, 0.15, 0.17, 'triangle'); },
+    no()   { tone(220, 120, 0.25, 0.13, 'sawtooth'); },
+    next() { [659, 880].forEach((f, i) => tone(f, f, 0.16, 0.15, 'triangle', i * 0.1)); },
+    win()  { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.2, 0.16, 'triangle', i * 0.11)); },
+  };
+  const langKey = () => (store.get('franci-voce') || 'it').slice(0, 2) === 'en' ? 'en' : 'it';
+  // la tua voce se registrata, altrimenti quella del telefono
+  function say(text, ids) {
+    const lang = store.get('franci-voce') === null ? 'it-IT' : store.get('franci-voce');
+    if (muted() || !lang) return;
+    if (window.Voce) { if (ids && Voce.play(lang.slice(0, 2), ids)) { try { speechSynthesis.cancel(); } catch (e) {} return; } Voce.stop(); }
+    try {
+      const u = new SpeechSynthesisUtterance(String(text));
+      u.lang = lang; speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  // ---------- Canvas ----------
+  const canvas = $('c'), ctx = canvas.getContext('2d');
+  let W = 0, H = 0, R = 26, BW = 130, BH = 80, groundY = 0;
+  function resize() {
+    const box = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!box.width || !box.height) return;
+    const ow = W;
+    W = box.width; H = box.height;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    R = Math.max(20, Math.min(40, Math.min(W, H) * 0.062));
+    BW = Math.max(110, Math.min(210, W * 0.26)); BH = BW * (basketImg.naturalWidth ? basketImg.naturalHeight / basketImg.naturalWidth : 0.62);
+    groundY = H - Math.max(10, H * 0.03);
+    if (ow) basket.x *= W / ow; else basket.x = W / 2;
+    basket.tx = basket.x;
+  }
+  window.addEventListener('resize', resize);
+  basketImg.onload = resize;
+
+  // ---------- Stato ----------
+  let level = Math.min(LEVELS.length - 1, Math.max(0, parseInt(store.get('franci-colori-livello'), 10) || 0));
+  let playing = false, round = 0, target = null, got = 0, errors = 0, pause = 0, spawnT = 0, lastT = 0, used = [];
+  let balls = [], sparks = [];
+  const basket = { x: 0, tx: 0, shake: 0, squash: 0 };
+  const L = () => LEVELS[level];
+  function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); }
+
+  function setGoal() {
+    const g = $('goal'), k = langKey();
+    g.style.setProperty('--c', target.c); g.style.setProperty('--d', target.d);
+    $('goalText').textContent = (k === 'en' ? 'Catch the ' : 'Prendi le ') + target.label[k] + '!';
+    $('pips').innerHTML = Array.from({ length: NEED }, (_, i) => '<i' + (i < got ? ' class="on"' : '') + '></i>').join('');
+    $('count').textContent = '🎨 ' + Math.min(ROUNDS, round + 1) + '/' + ROUNDS;
+  }
+  function nextRound(first) {
+    const pool = COLORS.slice(0, L().colors).filter(c => c !== target && !used.includes(c));
+    target = (pool.length ? pool : COLORS.slice(0, L().colors).filter(c => c !== target))[Math.floor(Math.random() * (pool.length || L().colors - 1))];
+    used.push(target); got = 0; pause = 1.6; spawnT = 0;
+    for (const b of balls) b.fade = true;                    // le palline vecchie spariscono
+    setGoal();
+    const g = $('goal'); g.classList.add('on'); g.classList.remove('pop'); void g.offsetWidth; g.classList.add('pop');
+    if (!first) sfx.next();
+    setTimeout(() => { if (playing) say(target[langKey()], ['prendi_' + target.id]); }, first ? 300 : 450);
+  }
+  function startLevel() {
+    audio(); show('');
+    balls = []; sparks = []; round = 0; errors = 0; target = null; used = [];
+    $('title').textContent = 'Livello ' + (level + 1) + ' di ' + LEVELS.length;
+    resize(); basket.x = basket.tx = W / 2;
+    playing = true; nextRound(true);
+  }
+
+  function spawn() {
+    const cols = COLORS.slice(0, L().colors);
+    const waiting = balls.filter(b => b.col === target && !b.fade && !b.out).length;
+    const col = (waiting === 0 || Math.random() < 0.42) ? target : cols.filter(c => c !== target)[Math.floor(Math.random() * (cols.length - 1))];
+    let x = R + 6 + Math.random() * (W - 2 * R - 12);
+    const near = balls.find(b => b.y < R * 3 && Math.abs(b.x - x) < R * 2.4);
+    if (near) x = (near.x + W / 2) % (W - 2 * R - 12) + R + 6;
+    balls.push({ x, y: -R, vy: H * L().speed * (0.9 + Math.random() * 0.2), vx: 0, col, ph: Math.random() * 6, a: 1 });
+  }
+  function burst(x, y, col, n) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, s = 80 + Math.random() * 220;
+      sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 120, life: 0.6 + Math.random() * 0.3, t: 0, col });
+    }
+  }
+
+  function update(dt) {
+    basket.x += (basket.tx - basket.x) * Math.min(1, dt * 18);
+    basket.shake = Math.max(0, basket.shake - dt); basket.squash = Math.max(0, basket.squash - dt);
+    if (playing) {
+      if (pause > 0) pause -= dt;
+      else { spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = L().every * (0.85 + Math.random() * 0.3); } }
+    }
+    const top = groundY - BH * 0.82;                         // l'orlo del cestino
+    for (const b of balls) {
+      if (b.fade) { b.a -= dt * 3; continue; }
+      b.y += b.vy * dt; b.x += b.vx * dt;
+      if (b.out) { b.vy += H * 2.2 * dt; b.a -= dt * 1.2; continue; }
+      if (playing && b.y + R * 0.6 >= top && b.y - R <= top + BH * 0.3 && Math.abs(b.x - basket.x) < BW * 0.46) {
+        if (b.col === target) {
+          got++; b.a = 0; basket.squash = 0.18;
+          burst(b.x, top, b.col.c, 12); sfx.yes(got);
+          say(NUM[langKey()][got - 1], ['n' + got]);
+          setGoal();
+          if (got >= NEED) { round++; if (round >= ROUNDS) win(); else nextRound(false); }
+        } else {                                              // colore sbagliato: rimbalza via
+          errors++; b.out = true; b.vy = -H * 0.55; b.vx = (b.x < basket.x ? -1 : 1) * W * 0.25;
+          basket.shake = 0.35; sfx.no();
+        }
+      }
+      if (b.y - R > H) b.a = 0;
+    }
+    balls = balls.filter(b => b.a > 0);
+    for (const s of sparks) { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 700 * dt; }
+    sparks = sparks.filter(s => s.t < s.life);
+  }
+
+  function drawBall(b) {
+    const g = ctx.createRadialGradient(b.x - R * 0.35, b.y - R * 0.4, R * 0.08, b.x, b.y, R);
+    g.addColorStop(0, '#fff'); g.addColorStop(0.28, b.col.c); g.addColorStop(1, b.col.d);
+    ctx.globalAlpha = Math.max(0, Math.min(1, b.a));
+    ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  function draw(t) {
+    ctx.clearRect(0, 0, W, H);
+    const top = groundY - BH;
+    const sx = basket.shake > 0 ? Math.sin(t * 60) * 7 : 0, sq = basket.squash > 0 ? 1 - basket.squash * 0.9 : 1;
+    for (const b of balls) drawBall(b);
+    // il cestino
+    ctx.save();
+    ctx.translate(basket.x + sx, groundY); ctx.scale(2 - sq, sq);
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(0, 0, BW * 0.5, BW * 0.07, 0, 0, Math.PI * 2); ctx.fill();
+    if (basketImg.complete && basketImg.naturalWidth) ctx.drawImage(basketImg, -BW / 2, -BH, BW, BH);
+    else { ctx.fillStyle = '#c9812e'; ctx.strokeStyle = '#5a3210'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-BW / 2, -BH); ctx.lineTo(BW / 2, -BH); ctx.lineTo(BW * 0.38, 0); ctx.lineTo(-BW * 0.38, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    ctx.restore();
+    for (const s of sparks) {
+      ctx.globalAlpha = 1 - s.t / s.life; ctx.fillStyle = s.col;
+      ctx.beginPath(); ctx.arc(s.x, s.y, 5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function frame(now) {
+    const t = now / 1000, dt = Math.min(0.05, t - lastT || 0.016); lastT = t;
+    update(dt); draw(t);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- Dito ----------
+  function move(e) { const r = canvas.getBoundingClientRect(); basket.tx = Math.max(BW * 0.4, Math.min(W - BW * 0.4, e.clientX - r.left)); }
+  canvas.addEventListener('pointerdown', e => { audio(); move(e); });
+  canvas.addEventListener('pointermove', move);
+
+  function confetti() {
+    const cols = ['#ffd83a', '#ff5a4d', '#3cc24f', '#1f8fd6', '#e24fa5', '#fff'];
+    for (let i = 0; i < 70; i++) {
+      const c = document.createElement('div');
+      c.className = 'conf'; c.style.left = Math.random() * 100 + 'vw'; c.style.background = cols[i % cols.length];
+      c.style.setProperty('--sx', (Math.random() * 30 - 15) + 'vw');
+      c.style.animationDuration = (1.6 + Math.random() * 1.6) + 's'; c.style.animationDelay = Math.random() * .5 + 's';
+      document.body.appendChild(c); setTimeout(() => c.remove(), 4000);
+    }
+  }
+  function stars() { return errors <= 3 ? 3 : errors <= 8 ? 2 : 1; }
+  function win() {
+    playing = false; for (const b of balls) b.fade = true;
+    $('goal').classList.remove('on');
+    const n = stars(), box = $('winStars'), last = level === LEVELS.length - 1;
+    box.textContent = '';
+    for (let i = 0; i < 3; i++) {
+      const im = new Image(); im.src = 'assets/star.png'; im.alt = '';
+      if (i < n) { im.className = 'on'; im.style.animationDelay = (0.3 + i * 0.25) + 's'; }
+      box.appendChild(im);
+    }
+    $('winTitle').textContent = last ? 'Campione!' : 'Bravo Franci!';
+    $('btnNext').textContent = last ? '↺ Ricomincia' : 'Avanti ▶';
+    store.set('franci-colori-livello', String(last ? 0 : level + 1));
+    setTimeout(() => { sfx.win(); confetti(); show('win'); setTimeout(() => say(langKey() === 'en' ? 'Well done!' : 'Bravo!', ['bravo']), 500); }, 900);
+  }
+
+  // ---------- Pulsanti ----------
+  $('btnStart').onclick = startLevel;
+  $('btnRestart').onclick = () => { level = 0; store.set('franci-colori-livello', '0'); startLevel(); };
+  $('btnNext').onclick = () => { level = level === LEVELS.length - 1 ? 0 : level + 1; startLevel(); };
+  $('btnReplay').onclick = startLevel;
+  if (level > 0) { $('btnStart').textContent = 'Continua (livello ' + (level + 1) + ')'; $('btnRestart').hidden = false; }
+
+  resize(); requestAnimationFrame(frame);
+
+  window.__colori = {
+    COLORS, LEVELS, basket, update,
+    get level() { return level; }, set level(v) { level = v; startLevel(); },
+    get balls() { return balls; }, get target() { return target; }, get got() { return got; }, get round() { return round; },
+    get errors() { return errors; }, get playing() { return playing; }, get size() { return { W, H, R, BW, BH, groundY }; },
+    stars, moveTo(x) { basket.tx = basket.x = x; },
+  };
+
+  try {
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
