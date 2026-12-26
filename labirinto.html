@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Il labirinto del topolino</title>
+<meta name="claude:search" content="Gioco per bambini: si guida un topolino col dito dentro un labirinto di siepi fino al formaggio, raccogliendo le stelle lungo la strada. Otto labirinti sempre più grandi, sempre nuovi, con un aiuto che mostra la strada. Labirinto, maze, motricità fine, orientamento.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3a2414">
+<link rel="apple-touch-icon" href="assets/icon-apple.png">
+<link rel="icon" href="assets/icon-192.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #f3e3bd;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; font-weight: 900; color: #fff;
+    user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  .hud {
+    position: fixed; top: 0; left: 0; right: 0; height: calc(64px + env(safe-area-inset-top)); z-index: 3;
+    padding: env(safe-area-inset-top) 10px 0; display: flex; align-items: center; gap: 8px;
+    background: #8a5a2b; box-shadow: 0 4px 0 #5e3a15;
+  }
+  .hud a, .hud button {
+    border: 0; font: inherit; color: #fff; cursor: pointer; text-decoration: none; flex: none;
+    background: rgba(0, 0, 0, .25); border-radius: 999px; height: 46px; min-width: 46px; padding: 0 12px;
+    font-size: 22px; line-height: 46px; text-align: center;
+  }
+  .hud button:active { transform: scale(.93); }
+  .hud .title { flex: 1; font-size: clamp(16px, 4vw, 24px); text-shadow: 0 2px 0 rgba(0, 0, 0, .3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hud #hint { background: #ffd83a; box-shadow: 0 4px 0 #c79a00; }
+  canvas {
+    position: fixed; left: 0; right: 0; bottom: 0; top: calc(64px + env(safe-area-inset-top)); display: block;
+    width: 100%; height: calc(100% - 64px - env(safe-area-inset-top));
+    background: #f3e3bd radial-gradient(circle at 50% 40%, #fbf0d2, #ecd7a6);
+  }
+  .screen {
+    position: fixed; inset: 0; z-index: 10; display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2.4vh; padding: 20px; text-align: center; background: rgba(70, 40, 12, .82);
+  }
+  .screen.on { display: flex; }
+  h1 {
+    margin: 0; font-size: clamp(34px, 8vw, 76px); line-height: 1.02; color: #ffd83a;
+    -webkit-text-stroke: 2px #5e3a15; text-shadow: 0 6px 0 #5e3a15, 0 10px 18px rgba(0, 0, 0, .5);
+  }
+  .screen p { margin: 0; font-size: clamp(18px, 3.6vw, 28px); text-shadow: 0 2px 0 rgba(0, 0, 0, .5); }
+  .stars { display: flex; gap: 8px; min-height: 60px; }
+  .stars img { height: 60px; filter: grayscale(1) brightness(.5); opacity: .6; }
+  .stars img.on { filter: none; opacity: 1; animation: star .4s backwards; }
+  @keyframes star { from { transform: scale(0) rotate(-90deg); } 70% { transform: scale(1.25); } }
+  .play {
+    border: 0; cursor: pointer; font: inherit; color: #fff; font-size: clamp(26px, 5.5vw, 44px);
+    padding: .45em 1.5em; border-radius: 999px; background: linear-gradient(#ff9a2e, #f0600a);
+    box-shadow: 0 7px 0 #a63c00, 0 14px 22px rgba(0, 0, 0, .45); text-shadow: 0 3px 0 rgba(0, 0, 0, .3);
+  }
+  .play:active { transform: translateY(5px); box-shadow: 0 2px 0 #a63c00; }
+  .alt {
+    border: 0; cursor: pointer; font: inherit; color: #fff; font-size: clamp(17px, 3.2vw, 24px); text-decoration: none; display: inline-block;
+    padding: .5em 1.1em; border-radius: 999px; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35);
+  }
+  .hero { height: min(22vh, 150px); filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .4)); animation: bounce 1.2s ease-in-out infinite alternate; }
+  @keyframes bounce { to { transform: translateY(-10px) scale(1.05); } }
+  .conf { position: fixed; top: -24px; z-index: 11; width: 12px; height: 18px; border-radius: 3px; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translate(var(--sx), 112vh) rotate(900deg); } }
+</style>
+</head>
+<body>
+
+<div class="hud">
+  <a href="index.html" aria-label="Tutti i giochi">🏠</a>
+  <div class="title" id="title">Labirinto 1</div>
+  <button id="hint" aria-label="Aiuto: mostra la strada">💡</button>
+</div>
+<canvas id="c"></canvas>
+
+<div class="screen on" id="start">
+  <img class="hero" src="assets/labirinto/topolino.png" alt="">
+  <h1>Il labirinto del topolino</h1>
+  <p>Tieni il dito sullo schermo: il topolino lo segue.<br>Portalo fino al formaggio 🧀<br>Se ti perdi, la lampadina 💡 mostra la strada.</p>
+  <button class="play" id="btnStart">Gioca</button>
+  <button class="alt" id="btnRestart" hidden>Ricomincia dal labirinto 1</button>
+  <a class="alt" href="index.html">🏠 Tutti i giochi</a>
+</div>
+
+<div class="screen" id="win">
+  <img class="hero" src="assets/mostro/formaggio.png" alt="">
+  <h1 id="winTitle">Bravo Franci!</h1>
+  <div class="stars" id="winStars"></div>
+  <button class="play" id="btnNext">Avanti ▶</button>
+  <button class="alt" id="btnReplay">↺ Un altro labirinto uguale</button>
+  <a class="alt" href="index.html">🏠 Tutti i giochi</a>
+</div>
+
+<script src="voce.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  // I labirinti: quante caselle sul lato lungo e sul lato corto dello schermo
+  const LEVELS = [[4, 3], [5, 4], [6, 4], [7, 5], [8, 6], [9, 7], [11, 8], [13, 9]];
+  const NUM = { it: ['uno', 'due', 'tre'], en: ['one', 'two', 'three'] };
+
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+  const img = src => { const i = new Image(); i.src = src; return i; };
+  const mouseImg = img('assets/labirinto/topolino.png'), cheeseImg = img('assets/mostro/formaggio.png'), starImg = img('assets/star.png');
+
+  // ---------- Audio ----------
+  let ac = null;
+  const muted = () => store.get('franci-muto') === '1';
+  function audio() {
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (ac && ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function tone(freq, to, dur, vol, type, delay) {
+    if (muted() || !audio()) return;
+    const t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0); o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur);
+  }
+  const sfx = {
+    star(n) { tone(660 * Math.pow(1.19, n), 990 * Math.pow(1.19, n), 0.18, 0.18, 'triangle'); },
+    step() { tone(900, 700, 0.03, 0.03, 'sine'); },
+    hint() { [880, 1175].forEach((f, i) => tone(f, f, 0.14, 0.12, 'sine', i * 0.08)); },
+    win()  { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.2, 0.16, 'triangle', i * 0.11)); },
+  };
+  const langKey = () => (store.get('franci-voce') || 'it').slice(0, 2) === 'en' ? 'en' : 'it';
+  // la tua voce se registrata, altrimenti quella del telefono
+  function say(text, ids) {
+    const lang = store.get('franci-voce') === null ? 'it-IT' : store.get('franci-voce');
+    if (muted() || !lang) return;
+    if (window.Voce) { if (ids && Voce.play(lang.slice(0, 2), ids)) { try { speechSynthesis.cancel(); } catch (e) {} return; } Voce.stop(); }
+    try {
+      const u = new SpeechSynthesisUtterance(String(text));
+      u.lang = lang; speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  // ---------- Il labirinto (in caselle) ----------
+  // open[y][x] = { r: passaggio verso destra, d: passaggio verso il basso }
+  let cols = 4, rows = 3, open = [], walls = [], path = [], stars = [];
+  const key = (x, y) => y * cols + x;
+  function canGo(x, y, dx, dy) {
+    const nx = x + dx, ny = y + dy;
+    if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) return false;
+    if (dx === 1) return open[y][x].r; if (dx === -1) return open[y][nx].r;
+    if (dy === 1) return open[y][x].d; return open[ny][x].d;
+  }
+  function route(fx, fy, tx, ty) {             // strada più corta tra due caselle
+    const prev = new Map([[key(fx, fy), -1]]), q = [[fx, fy]];
+    while (q.length) {
+      const [x, y] = q.shift();
+      if (x === tx && y === ty) break;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (!canGo(x, y, dx, dy) || prev.has(key(x + dx, y + dy))) continue;
+        prev.set(key(x + dx, y + dy), key(x, y)); q.push([x + dx, y + dy]);
+      }
+    }
+    const out = []; let k = key(tx, ty);
+    while (k !== -1 && k !== undefined) { out.unshift([k % cols, Math.floor(k / cols)]); k = prev.get(k); }
+    return out;
+  }
+  function build() {
+    const [a, b] = LEVELS[level], wide = W >= H;
+    cols = wide ? a : b; rows = wide ? b : a;
+    open = Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ r: false, d: false })));
+    const seen = new Set([0]), stack = [[0, 0]];
+    while (stack.length) {                       // scava i corridoi a caso partendo dall'angolo
+      const [x, y] = stack[stack.length - 1];
+      const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => x + dx >= 0 && y + dy >= 0 && x + dx < cols && y + dy < rows && !seen.has(key(x + dx, y + dy)));
+      if (!opts.length) { stack.pop(); continue; }
+      const [dx, dy] = opts[Math.floor(Math.random() * opts.length)], nx = x + dx, ny = y + dy;
+      if (dx === 1) open[y][x].r = true; else if (dx === -1) open[y][nx].r = true; else if (dy === 1) open[y][x].d = true; else open[ny][x].d = true;
+      seen.add(key(nx, ny)); stack.push([nx, ny]);
+    }
+    walls = [[0, 0, cols, 0], [0, rows, cols, rows], [0, 0, 0, rows], [cols, 0, cols, rows]];
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      if (x < cols - 1 && !open[y][x].r) walls.push([x + 1, y, x + 1, y + 1]);
+      if (y < rows - 1 && !open[y][x].d) walls.push([x, y + 1, x + 1, y + 1]);
+    }
+    path = route(0, 0, cols - 1, rows - 1);
+    stars = [1, 2, 3].map(i => path[Math.round((path.length - 1) * i / 4)]).filter((p, i, arr) => p && arr.findIndex(q => q[0] === p[0] && q[1] === p[1]) === i && (p[0] || p[1]) && !(p[0] === cols - 1 && p[1] === rows - 1))
+      .map(p => ({ x: p[0] + 0.5, y: p[1] + 0.5, got: false }));
+  }
+
+  // ---------- Canvas ----------
+  const canvas = $('c'), ctx = canvas.getContext('2d');
+  let W = 0, H = 0, CS = 60, OX = 0, OY = 0;
+  function fit() { CS = Math.min((W - 24) / cols, (H - 24) / rows); OX = (W - CS * cols) / 2; OY = (H - CS * rows) / 2; }
+  function resize() {
+    const box = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!box.width || !box.height) return;
+    W = box.width; H = box.height;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fit();
+  }
+  window.addEventListener('resize', resize);
+
+  // ---------- Stato (il topolino è in unità di caselle) ----------
+  let level = Math.min(LEVELS.length - 1, Math.max(0, parseInt(store.get('franci-labirinto-livello'), 10) || 0));
+  let playing = false, finger = null, got = 0, hintT = 0, hintPath = [], lastT = 0, stepT = 0, idle = 0;
+  const mouse = { x: 0.5, y: 0.5, ang: Math.PI / 2, wob: 0 };
+  let trail = [], sparks = [];
+  const RM = 0.27, WT = 0.075;                  // raggio del topolino e mezzo spessore della siepe, in caselle
+  function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); }
+
+  function startLevel() {
+    audio(); show(''); resize(); build(); fit();
+    mouse.x = mouse.y = 0.5; mouse.ang = path[1] ? Math.atan2(path[1][1] - path[0][1], path[1][0] - path[0][0]) : 0;
+    trail = []; sparks = []; got = 0; finger = null; hintT = 0; idle = 0; playing = true;
+    $('title').textContent = 'Labirinto ' + (level + 1) + ' di ' + LEVELS.length;
+    setTimeout(() => { if (playing) say(langKey() === 'en' ? 'Take the little mouse to the cheese!' : 'Porta il topolino al formaggio!', ['topolino_vai']); }, 400);
+  }
+
+  function collide() {
+    for (let pass = 0; pass < 2; pass++) for (const [x1, y1, x2, y2] of walls) {
+      const vx = x2 - x1, vy = y2 - y1, t = Math.max(0, Math.min(1, ((mouse.x - x1) * vx + (mouse.y - y1) * vy) / (vx * vx + vy * vy)));
+      const dx = mouse.x - (x1 + vx * t), dy = mouse.y - (y1 + vy * t), d = Math.hypot(dx, dy), min = RM + WT;
+      if (d < min && d > 1e-6) { mouse.x += dx / d * (min - d); mouse.y += dy / d * (min - d); }
+    }
+  }
+  function update(dt) {
+    if (hintT > 0) hintT -= dt;
+    if (playing) {
+      idle += dt;
+      if (finger) {
+        const tx = (finger.x - OX) / CS, ty = (finger.y - OY) / CS;
+        let dx = tx - mouse.x, dy = ty - mouse.y, dist = Math.hypot(dx, dy);
+        if (dist > 0.04) {
+          const ox = mouse.x, oy = mouse.y;
+          let left = Math.min(dist, 7 * dt);                        // al massimo 7 caselle al secondo
+          while (left > 0) {                                        // a piccoli passi, così non attraversa le siepi
+            const s = Math.min(left, 0.1); mouse.x += dx / dist * s; mouse.y += dy / dist * s; left -= s;
+            collide();
+          }
+          const mx = mouse.x - ox, my = mouse.y - oy, moved = Math.hypot(mx, my);
+          if (moved > 0.004) {
+            const a = Math.atan2(my, mx); let da = a - mouse.ang; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+            mouse.ang += da * Math.min(1, dt * 14); mouse.wob += moved * 9; idle = 0;
+            stepT -= moved; if (stepT <= 0) { stepT = 0.45; sfx.step(); trail.push({ x: mouse.x, y: mouse.y, t: 0 }); }
+          }
+        }
+      }
+      for (const s of stars) if (!s.got && Math.hypot(s.x - mouse.x, s.y - mouse.y) < 0.42) {
+        s.got = true; got++; sfx.star(got); say(NUM[langKey()][got - 1], ['n' + got]);
+        burst(s.x, s.y, '#ffd83a');
+      }
+      if (Math.hypot(cols - 0.5 - mouse.x, rows - 0.5 - mouse.y) < 0.42) win();
+    }
+    for (const p of trail) p.t += dt; trail = trail.filter(p => p.t < 6);
+    for (const s of sparks) { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 4 * dt; }
+    sparks = sparks.filter(s => s.t < s.life);
+  }
+  function burst(x, y, col) {
+    for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 2.5; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, t: 0, life: 0.5 + Math.random() * 0.3, col }); }
+  }
+
+  function draw(t) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.save(); ctx.translate(OX, OY); ctx.scale(CS, CS);
+    // pavimento
+    ctx.fillStyle = '#fff6dc'; ctx.fillRect(0, 0, cols, rows);
+    ctx.fillStyle = 'rgba(190, 150, 80, .13)';
+    for (let y = 0; y < rows; y++) for (let x = (y % 2); x < cols; x += 2) ctx.fillRect(x, y, 1, 1);
+    // la strada dell'aiuto
+    if (hintT > 0 && hintPath.length > 1) {
+      ctx.globalAlpha = Math.min(1, hintT); ctx.strokeStyle = '#ffb300'; ctx.lineWidth = 0.14; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.setLineDash([0.02, 0.3]); ctx.lineDashOffset = -t * 0.8;
+      ctx.beginPath(); hintPath.forEach(([x, y], i) => i ? ctx.lineTo(x + 0.5, y + 0.5) : ctx.moveTo(x + 0.5, y + 0.5)); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+    // impronte
+    for (const p of trail) { ctx.globalAlpha = 0.35 * (1 - p.t / 6); ctx.fillStyle = '#8a5a2b'; ctx.beginPath(); ctx.arc(p.x, p.y, 0.05, 0, 6.28); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    // stelle e formaggio
+    for (const s of stars) if (!s.got) { const k = 0.5 + Math.sin(t * 4 + s.x) * 0.04; if (starImg.complete && starImg.naturalWidth) ctx.drawImage(starImg, s.x - k / 2, s.y - k / 2, k, k); }
+    const ck = 0.78 + Math.sin(t * 3) * 0.05;
+    if (cheeseImg.complete && cheeseImg.naturalWidth) ctx.drawImage(cheeseImg, cols - 0.5 - ck / 2, rows - 0.5 - ck / 2, ck, ck);
+    else { ctx.fillStyle = '#ffc928'; ctx.beginPath(); ctx.arc(cols - 0.5, rows - 0.5, 0.3, 0, 6.28); ctx.fill(); }
+    // siepi
+    ctx.lineCap = 'round';
+    for (const [w, c] of [[WT * 2 + 0.05, '#1f6b2a'], [WT * 2, '#3fae49'], [WT * 0.7, '#7bd66a']]) {
+      ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath();
+      for (const [x1, y1, x2, y2] of walls) { const o = c === '#7bd66a' ? -WT * 0.35 : 0; ctx.moveTo(x1 + o, y1 + o); ctx.lineTo(x2 + o, y2 + o); }
+      ctx.stroke();
+    }
+    // topolino (l'immagine ha il muso in alto)
+    ctx.save(); ctx.translate(mouse.x, mouse.y); ctx.rotate(mouse.ang + Math.PI / 2 + Math.sin(mouse.wob) * 0.12);
+    const ms = RM * 3.2;
+    if (mouseImg.complete && mouseImg.naturalWidth) { const ar = mouseImg.naturalWidth / mouseImg.naturalHeight; ctx.drawImage(mouseImg, -ms * ar / 2, -ms * 0.44, ms * ar, ms); }
+    else { ctx.fillStyle = '#9aa0a8'; ctx.beginPath(); ctx.arc(0, 0, RM, 0, 6.28); ctx.fill(); }
+    ctx.restore();
+    // all'inizio un ditino fa capire dove toccare
+    for (const s of sparks) { ctx.globalAlpha = 1 - s.t / s.life; ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x, s.y, 0.06, 0, 6.28); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    // all'inizio un ditino fa capire dove toccare
+    if (playing && level === 0 && idle > 2.5 && path[1]) {
+      const k = (t % 1.6) / 1.6, hx = mouse.x + (path[1][0] + 0.5 - mouse.x) * k, hy = mouse.y + (path[1][1] + 0.5 - mouse.y) * k;
+      ctx.font = Math.round(CS * 0.5) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('👆', OX + hx * CS, OY + (hy + 0.5) * CS);
+    }
+  }
+  function frame(now) {
+    const t = now / 1000, dt = Math.min(0.05, t - lastT || 0.016); lastT = t;
+    update(dt); draw(t);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- Dito ----------
+  const at = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  canvas.addEventListener('pointerdown', e => { audio(); finger = at(e); try { canvas.setPointerCapture(e.pointerId); } catch (err) {} });
+  canvas.addEventListener('pointermove', e => { if (finger) finger = at(e); });
+  const lift = () => { finger = null; };
+  canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
+
+  $('hint').onclick = () => {
+    if (!playing) return;
+    audio(); sfx.hint();
+    hintPath = route(Math.max(0, Math.min(cols - 1, Math.floor(mouse.x))), Math.max(0, Math.min(rows - 1, Math.floor(mouse.y))), cols - 1, rows - 1);
+    hintT = 4;
+  };
+
+  function confetti() {
+    const cs = ['#ffd83a', '#ff5a4d', '#3cc24f', '#1f8fd6', '#e24fa5', '#fff'];
+    for (let i = 0; i < 70; i++) {
+      const c = document.createElement('div');
+      c.className = 'conf'; c.style.left = Math.random() * 100 + 'vw'; c.style.background = cs[i % cs.length];
+      c.style.setProperty('--sx', (Math.random() * 30 - 15) + 'vw');
+      c.style.animationDuration = (1.6 + Math.random() * 1.6) + 's'; c.style.animationDelay = Math.random() * .5 + 's';
+      document.body.appendChild(c); setTimeout(() => c.remove(), 4000);
+    }
+  }
+  function win() {
+    playing = false; finger = null;
+    burst(cols - 0.5, rows - 0.5, '#ffb300');
+    say(langKey() === 'en' ? 'Yum! Thank you!' : 'Gnam! Grazie!', ['gnam']);
+    const box = $('winStars'), last = level === LEVELS.length - 1, n = stars.length ? Math.max(1, Math.round(3 * got / stars.length)) : 3;
+    box.textContent = '';
+    for (let i = 0; i < 3; i++) {
+      const im = new Image(); im.src = 'assets/star.png'; im.alt = '';
+      if (i < n) { im.className = 'on'; im.style.animationDelay = (0.3 + i * 0.25) + 's'; }
+      box.appendChild(im);
+    }
+    $('winTitle').textContent = last ? 'Campione!' : 'Bravo Franci!';
+    $('btnNext').textContent = last ? '↺ Ricomincia' : 'Avanti ▶';
+    store.set('franci-labirinto-livello', String(last ? 0 : level + 1));
+    setTimeout(() => { sfx.win(); confetti(); show('win'); }, 1100);
+  }
+
+  // ---------- Pulsanti ----------
+  $('btnStart').onclick = startLevel;
+  $('btnRestart').onclick = () => { level = 0; store.set('franci-labirinto-livello', '0'); startLevel(); };
+  $('btnNext').onclick = () => { level = level === LEVELS.length - 1 ? 0 : level + 1; startLevel(); };
+  $('btnReplay').onclick = startLevel;
+  if (level > 0) { $('btnStart').textContent = 'Continua (labirinto ' + (level + 1) + ')'; $('btnRestart').hidden = false; }
+
+  resize(); build(); fit(); requestAnimationFrame(frame);
+
+  window.__labirinto = {
+    LEVELS, mouse, update,
+    get level() { return level; }, set level(v) { level = v; startLevel(); },
+    get grid() { return { cols, rows, CS, OX, OY, walls: walls.length }; }, get path() { return path; }, get walls() { return walls; }, get stars() { return stars; },
+    get got() { return got; }, get playing() { return playing; },
+    finger(cx, cy) { finger = cx === null ? null : { x: OX + cx * CS, y: OY + cy * CS }; },
+  };
+
+  try {
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
