@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Memory degli animali</title>
+<meta name="claude:search" content="Gioco di memoria per bambini: si girano le carte a due a due per trovare le coppie di animali uguali. Cinque livelli, da 3 a 10 coppie, con la voce che dice il nome dell'animale in italiano o in inglese. Memory, coppie, carte, animali.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3a2414">
+<link rel="apple-touch-icon" href="assets/icon-apple.png">
+<link rel="icon" href="assets/icon-192.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: #2fa84f radial-gradient(circle at 50% 30%, #6fd16a, #1e7d3c 85%);
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; font-weight: 900; color: #fff;
+    user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  }
+  .hud {
+    position: fixed; top: 0; left: 0; right: 0; height: calc(64px + env(safe-area-inset-top)); z-index: 3;
+    padding: env(safe-area-inset-top) 10px 0; display: flex; align-items: center; gap: 8px;
+    background: #1b7a38; box-shadow: 0 4px 0 #125426;
+  }
+  .hud a, .hud .pill {
+    color: #fff; text-decoration: none; flex: none; background: rgba(0, 0, 0, .25); border-radius: 999px;
+    height: 46px; min-width: 46px; padding: 0 14px; font-size: 22px; line-height: 46px; text-align: center;
+  }
+  .hud .title { flex: 1; font-size: clamp(16px, 4vw, 24px); text-shadow: 0 2px 0 rgba(0, 0, 0, .3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #board {
+    position: fixed; left: 0; right: 0; bottom: 0; top: calc(64px + env(safe-area-inset-top));
+    display: grid; place-content: center; gap: var(--gap, 10px); padding: 12px;
+  }
+  .card { width: var(--s, 100px); height: var(--s, 100px); perspective: 700px; cursor: pointer; }
+  .card .in {
+    position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
+    transition: transform .38s cubic-bezier(.3, 1.4, .5, 1);
+  }
+  .card.up .in { transform: rotateY(180deg); }
+  .card:active .in { scale: .95; }
+  .face {
+    position: absolute; inset: 0; border-radius: 16%; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    display: grid; place-items: center; box-shadow: 0 5px 0 rgba(0, 0, 0, .28), 0 9px 14px rgba(0, 0, 0, .3);
+  }
+  .back {
+    background: #f0600a repeating-linear-gradient(45deg, #ff9a2e 0 12px, #f57a14 12px 24px);
+    border: 4px solid #fff; font-size: calc(var(--s, 100px) * .45);
+  }
+  .back img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .front { background: #fffdf2; border: 4px solid #fff; transform: rotateY(180deg); font-size: calc(var(--s, 100px) * .6); line-height: 1; }
+  .front img { width: 92%; height: 92%; object-fit: contain; }
+  .card.done { cursor: default; }
+  .card.done .front { border-color: #ffd83a; box-shadow: 0 0 0 4px #ffd83a, 0 0 22px 6px rgba(255, 216, 58, .8); }
+  .card.done .in { animation: joy .6s; }
+  .card.no .in { animation: shake .4s; }
+  @keyframes joy { 30% { transform: rotateY(180deg) scale(1.18) rotate(-6deg); } 60% { transform: rotateY(180deg) scale(1.1) rotate(6deg); } to { transform: rotateY(180deg); } }
+  @keyframes shake { 25% { transform: rotateY(180deg) translateX(-7px); } 75% { transform: rotateY(180deg) translateX(7px); } to { transform: rotateY(180deg); } }
+
+  .screen {
+    position: fixed; inset: 0; z-index: 10; display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2.4vh; padding: 20px; text-align: center; background: rgba(8, 60, 30, .8);
+  }
+  .screen.on { display: flex; }
+  h1 {
+    margin: 0; font-size: clamp(34px, 8vw, 76px); line-height: 1.02; color: #ffd83a;
+    -webkit-text-stroke: 2px #0d5a2a; text-shadow: 0 6px 0 #0d5a2a, 0 10px 18px rgba(0, 0, 0, .5);
+  }
+  .screen p { margin: 0; font-size: clamp(18px, 3.6vw, 28px); text-shadow: 0 2px 0 rgba(0, 0, 0, .5); }
+  .stars { display: flex; gap: 8px; min-height: 60px; }
+  .stars img { height: 60px; filter: grayscale(1) brightness(.5); opacity: .6; }
+  .stars img.on { filter: none; opacity: 1; animation: pop .4s backwards; }
+  @keyframes pop { from { transform: scale(0) rotate(-90deg); } 70% { transform: scale(1.25); } }
+  .play {
+    border: 0; cursor: pointer; font: inherit; color: #fff; font-size: clamp(26px, 5.5vw, 44px);
+    padding: .45em 1.5em; border-radius: 999px; background: linear-gradient(#ff9a2e, #f0600a);
+    box-shadow: 0 7px 0 #a63c00, 0 14px 22px rgba(0, 0, 0, .45); text-shadow: 0 3px 0 rgba(0, 0, 0, .3);
+  }
+  .play:active { transform: translateY(5px); box-shadow: 0 2px 0 #a63c00; }
+  .alt {
+    border: 0; cursor: pointer; font: inherit; color: #fff; font-size: clamp(17px, 3.2vw, 24px); text-decoration: none; display: inline-block;
+    padding: .5em 1.1em; border-radius: 999px; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35);
+  }
+  .cup { height: min(22vh, 150px); filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .4)); animation: bounce 1.2s ease-in-out infinite alternate; }
+  .hero { font-size: min(16vh, 110px); line-height: 1; display: flex; gap: .15em; align-items: center; justify-content: center; }
+  .hero img { height: min(18vh, 130px); animation: bounce 1.2s ease-in-out infinite alternate; }
+  .hero img:nth-child(2) { animation-delay: .4s; }
+  .hero img:nth-child(3) { animation-delay: .8s; }
+  @keyframes bounce { to { transform: translateY(-10px) scale(1.05); } }
+  .conf { position: fixed; top: -24px; z-index: 11; width: 12px; height: 18px; border-radius: 3px; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translate(var(--sx), 112vh) rotate(900deg); } }
+  .spark { position: fixed; z-index: 4; pointer-events: none; font-size: 26px; animation: spark .7s ease-out forwards; }
+  @keyframes spark { to { transform: translate(var(--dx), var(--dy)) scale(.3) rotate(200deg); opacity: 0; } }
+</style>
+</head>
+<body>
+
+<div class="hud">
+  <a href="index.html" aria-label="Tutti i giochi">🏠</a>
+  <div class="title" id="title">Livello 1</div>
+  <div class="pill" id="count">🐾 0/3</div>
+</div>
+<div id="board"></div>
+
+<div class="screen on" id="start">
+  <div class="hero" id="hero"></div>
+  <h1>Memory degli animali</h1>
+  <p>Gira due carte:<br>se gli animali sono uguali hai trovato una coppia!</p>
+  <button class="play" id="btnStart">Gioca</button>
+  <button class="alt" id="btnRestart" hidden>Ricomincia dal livello 1</button>
+  <a class="alt" href="index.html">🏠 Tutti i giochi</a>
+</div>
+
+<div class="screen" id="win">
+  <img class="cup" src="assets/biglie/coppa.png" alt="">
+  <h1 id="winTitle">Bravo Franci!</h1>
+  <div class="stars" id="winStars"></div>
+  <button class="play" id="btnNext">Avanti ▶</button>
+  <button class="alt" id="btnReplay">↺ Rigioca questo livello</button>
+  <a class="alt" href="index.html">🏠 Tutti i giochi</a>
+</div>
+
+<script src="voce.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const PAIRS = [3, 4, 6, 8, 10];            // coppie per livello
+  const ANIMALS = Voce.ANIMALS;
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+
+  // ---------- Audio ----------
+  let ac = null;
+  const muted = () => store.get('franci-muto') === '1';
+  function audio() {
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (ac && ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function tone(freq, to, dur, vol, type, delay) {
+    if (muted() || !audio()) return;
+    const t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0); o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur);
+  }
+  const sfx = {
+    flip() { tone(500, 800, 0.08, 0.1, 'triangle'); },
+    pair() { [660, 880, 1175].forEach((f, i) => tone(f, f, 0.16, 0.16, 'triangle', i * 0.09)); },
+    no()   { tone(260, 180, 0.22, 0.1, 'sine'); },
+    win()  { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.2, 0.16, 'triangle', i * 0.11)); },
+  };
+  // la tua voce se registrata, altrimenti quella del telefono
+  function say(text, ids) {
+    const lang = store.get('franci-voce') === null ? 'it-IT' : store.get('franci-voce');
+    if (muted() || !lang) return;
+    if (window.Voce) { if (ids && Voce.play(lang.slice(0, 2), ids)) { try { speechSynthesis.cancel(); } catch (e) {} return; } Voce.stop(); }
+    try {
+      const u = new SpeechSynthesisUtterance(String(text));
+      u.lang = lang; speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  const langKey = () => (store.get('franci-voce') || 'it').slice(0, 2) === 'en' ? 'en' : 'it';
+
+  // ---------- Stato ----------
+  let level = Math.min(PAIRS.length - 1, Math.max(0, parseInt(store.get('franci-memory-livello'), 10) || 0));
+  let cards = [], open = [], lock = false, found = 0, tries = 0, timers = [];
+  const board = $('board');
+  const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); }
+
+  // sceglie quante colonne fare perché le carte vengano più grandi possibile
+  function layout() {
+    const n = cards.length;
+    if (!n) return;
+    const box = board.getBoundingClientRect(), W = box.width - 24, H = box.height - 24;
+    let best = { s: 0, cols: n };
+    for (let cols = 2; cols <= n; cols++) {
+      if (n % cols) continue;
+      const rows = n / cols, gap = Math.min(14, Math.max(6, Math.min(W, H) * 0.02));
+      const s = Math.floor(Math.min((W - gap * (cols - 1)) / cols, (H - gap * (rows - 1)) / rows));
+      if (s > best.s) best = { s, cols, gap };
+    }
+    board.style.setProperty('--s', Math.min(best.s, 220) + 'px');
+    board.style.setProperty('--gap', best.gap + 'px');
+    board.style.gridTemplateColumns = 'repeat(' + best.cols + ', var(--s))';
+  }
+  window.addEventListener('resize', layout);
+
+  function makeCard(animal, i) {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = '<div class="in"><div class="face back">🐾</div><div class="face front"></div></div>';
+    const back = new Image(); back.alt = '';
+    back.onload = () => { const b = el.querySelector('.back'); b.textContent = ''; b.appendChild(back); };
+    back.src = 'assets/memory/retro.png';
+    const front = el.querySelector('.front'), im = new Image(); im.alt = '';
+    front.textContent = animal.emoji;
+    im.onload = () => { front.textContent = ''; front.appendChild(im); };
+    im.src = 'assets/memory/' + animal.id + '.png';
+    el.addEventListener('pointerdown', e => { e.preventDefault(); flip(i); });
+    return el;
+  }
+
+  function loadLevel() {
+    timers.forEach(clearTimeout); timers = [];
+    const pairs = PAIRS[level], pick = shuffle(ANIMALS.slice()).slice(0, pairs);
+    cards = shuffle(pick.concat(pick)).map(a => ({ animal: a, up: false, done: false, el: null }));
+    open = []; lock = false; found = 0; tries = 0;
+    board.textContent = '';
+    cards.forEach((c, i) => { c.el = makeCard(c.animal, i); board.appendChild(c.el); });
+    $('title').textContent = 'Livello ' + (level + 1) + ' di ' + PAIRS.length;
+    setCount(); layout();
+    if (level === 0) {                         // primo livello: le carte si fanno vedere un attimo
+      lock = true;
+      later(() => cards.forEach(c => c.el.classList.add('up')), 350);
+      later(() => { cards.forEach(c => c.el.classList.remove('up')); lock = false; }, 2600);
+    }
+  }
+  function setCount() { $('count').textContent = '🐾 ' + found + '/' + PAIRS[level]; }
+
+  function sparkle(el) {
+    const r = el.getBoundingClientRect();
+    for (let i = 0; i < 7; i++) {
+      const s = document.createElement('div'), a = Math.random() * Math.PI * 2, d = 50 + Math.random() * 60;
+      s.className = 'spark'; s.textContent = i % 2 ? '⭐' : '✨';
+      s.style.left = (r.left + r.width / 2 - 13) + 'px'; s.style.top = (r.top + r.height / 2 - 13) + 'px';
+      s.style.setProperty('--dx', Math.cos(a) * d + 'px'); s.style.setProperty('--dy', Math.sin(a) * d + 'px');
+      document.body.appendChild(s); setTimeout(() => s.remove(), 750);
+    }
+  }
+
+  function flip(i) {
+    audio();
+    const c = cards[i];
+    if (!c || lock || c.up || c.done) return;
+    c.up = true; c.el.classList.add('up'); open.push(c);
+    sfx.flip();
+    say(c.animal[langKey()], ['animale_' + c.animal.id]);
+    if (open.length < 2) return;
+    tries++; lock = true;
+    const [a, b] = open; open = [];
+    if (a.animal === b.animal) {
+      later(() => {
+        a.done = b.done = true; a.el.classList.add('done'); b.el.classList.add('done');
+        sparkle(a.el); sparkle(b.el); sfx.pair();
+        found++; setCount(); lock = false;
+        if (found === PAIRS[level]) later(win, 900);
+        else later(() => { if (!open.length) say(langKey() === 'en' ? 'Well done!' : 'Bravo!', ['bravo']); }, 650);
+      }, 750);
+    } else {
+      later(() => { a.el.classList.add('no'); b.el.classList.add('no'); sfx.no(); }, 650);
+      later(() => {
+        for (const x of [a, b]) { x.up = false; x.el.classList.remove('up', 'no'); }
+        lock = false;
+      }, 1500);
+    }
+  }
+
+  function confetti() {
+    const cols = ['#ffd83a', '#ff5a4d', '#3cc24f', '#1f8fd6', '#e24fa5', '#fff'];
+    for (let i = 0; i < 70; i++) {
+      const c = document.createElement('div');
+      c.className = 'conf'; c.style.left = Math.random() * 100 + 'vw'; c.style.background = cols[i % cols.length];
+      c.style.setProperty('--sx', (Math.random() * 30 - 15) + 'vw');
+      c.style.animationDuration = (1.6 + Math.random() * 1.6) + 's'; c.style.animationDelay = Math.random() * .5 + 's';
+      document.body.appendChild(c); setTimeout(() => c.remove(), 4000);
+    }
+  }
+  function stars() { const p = PAIRS[level]; return tries <= p + 2 ? 3 : tries <= p * 2 ? 2 : 1; }
+  function win() {
+    const n = stars(), box = $('winStars'), last = level === PAIRS.length - 1;
+    box.textContent = '';
+    for (let i = 0; i < 3; i++) {
+      const im = new Image(); im.src = 'assets/star.png'; im.alt = '';
+      if (i < n) { im.className = 'on'; im.style.animationDelay = (0.3 + i * 0.25) + 's'; }
+      box.appendChild(im);
+    }
+    $('winTitle').textContent = last ? 'Campione!' : 'Bravo Franci!';
+    $('btnNext').textContent = last ? '↺ Ricomincia' : 'Avanti ▶';
+    store.set('franci-memory-livello', String(last ? 0 : level + 1));
+    sfx.win(); confetti(); show('win');
+    later(() => say(langKey() === 'en' ? 'Well done!' : 'Bravo!', ['bravo']), 500);
+  }
+
+  // ---------- Pulsanti ----------
+  $('btnStart').onclick = () => { audio(); show(''); loadLevel(); };
+  $('btnRestart').onclick = () => { audio(); level = 0; store.set('franci-memory-livello', '0'); show(''); loadLevel(); };
+  $('btnNext').onclick = () => { level = level === PAIRS.length - 1 ? 0 : level + 1; show(''); loadLevel(); };
+  $('btnReplay').onclick = () => { show(''); loadLevel(); };
+  if (level > 0) { $('btnStart').textContent = 'Continua (livello ' + (level + 1) + ')'; $('btnRestart').hidden = false; }
+
+  // tre animali sulla schermata iniziale
+  for (const a of shuffle(ANIMALS.slice()).slice(0, 3)) {
+    const span = document.createElement('span'); span.textContent = a.emoji; $('hero').appendChild(span);
+    const im = new Image(); im.alt = ''; im.onload = () => span.replaceWith(im); im.src = 'assets/memory/' + a.id + '.png';
+  }
+
+  window.__memory = {
+    get cards() { return cards.map(c => ({ id: c.animal.id, up: c.up, done: c.done })); },
+    get level() { return level; }, set level(v) { level = v; loadLevel(); },
+    get found() { return found; }, get tries() { return tries; }, get lock() { return lock; },
+    flip, stars,
+  };
+
+  try {
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

@@ -22,6 +22,22 @@
     { id: 'uovo',      img: 'assets/mostro/uovo.png',      it: ['un uovo', 'uova'],                             en: ['an egg', 'eggs'] },
   ];
 
+  // Gli animali del memory
+  const ANIMALS = [
+    { id: 'cane',     emoji: '🐶', it: 'Il cane',     en: 'Dog' },
+    { id: 'gatto',    emoji: '🐱', it: 'Il gatto',    en: 'Cat' },
+    { id: 'leone',    emoji: '🦁', it: 'Il leone',    en: 'Lion' },
+    { id: 'elefante', emoji: '🐘', it: "L'elefante",  en: 'Elephant' },
+    { id: 'giraffa',  emoji: '🦒', it: 'La giraffa',  en: 'Giraffe' },
+    { id: 'scimmia',  emoji: '🐵', it: 'La scimmia',  en: 'Monkey' },
+    { id: 'mucca',    emoji: '🐮', it: 'La mucca',    en: 'Cow' },
+    { id: 'maiale',   emoji: '🐷', it: 'Il maiale',   en: 'Pig' },
+    { id: 'pecora',   emoji: '🐑', it: 'La pecora',   en: 'Sheep' },
+    { id: 'cavallo',  emoji: '🐴', it: 'Il cavallo',  en: 'Horse' },
+    { id: 'coniglio', emoji: '🐰', it: 'Il coniglio', en: 'Rabbit' },
+    { id: 'rana',     emoji: '🐸', it: 'La rana',     en: 'Frog' },
+  ];
+
   const DB = 'franci-voce', STORE = 'clips';
   function open() {
     return new Promise((res, rej) => {
@@ -113,5 +129,5 @@
     buffers.delete(lang + ':' + id);
   }
 
-  window.Voce = { FOODS, ready, play, stop, save, remove, ctx, has: (lang, id) => buffers.has(lang + ':' + id) };
+  window.Voce = { FOODS, ANIMALS, ready, play, stop, save, remove, ctx, has: (lang, id) => buffers.has(lang + ':' + id) };
 })();
