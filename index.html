@@ -6,7 +6,7 @@
 <title>I giochi online di Balloons Zone</title>
 <meta name="claude:search" content="Pagina iniziale dei giochi online di Balloons Zone: una griglia di grandi riquadri colorati, uno per gioco, da toccare per iniziare a giocare. Sfondo in legno in stile cartone. Menu di giochi per bambini.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#3a2414">
+<meta name="theme-color" content="#3b1a6e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,20 +18,18 @@
   html { height: 100%; }
   body {
     margin: 0; min-height: 100%;
-    /* se esiste assets/home/sfondo.jpg viene usato, altrimenti resta il banco del mercato */
-    background: url(assets/sfondi/festa.jpg) center / cover fixed no-repeat, #3a2414 url(assets/background.jpg) center / cover fixed no-repeat;
+    background: #f1e6fb;
     font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; font-weight: 900; color: #fff;
     user-select: none; -webkit-user-select: none;
   }
   main {
     min-height: 100vh; min-height: 100dvh;
-    padding: max(22px, env(safe-area-inset-top)) 18px max(26px, env(safe-area-inset-bottom));
-    background: rgba(20, 10, 0, .4);
+    padding: 0 18px max(26px, env(safe-area-inset-bottom));
     display: flex; flex-direction: column; align-items: center; gap: clamp(16px, 4vh, 34px);
   }
   h1 {
-    margin: 0; text-align: center; font-size: clamp(34px, 8vw, 72px); line-height: 1.05; color: #ffd83a;
-    -webkit-text-stroke: 2px #7a3b00; text-shadow: 0 6px 0 #7a3b00, 0 10px 18px rgba(0, 0, 0, .5);
+    margin: 0; text-align: center; font-size: clamp(34px, 8vw, 72px); line-height: 1.05; color: #6a2fb0;
+    text-shadow: 0 3px 0 #fff, 0 6px 12px rgba(80, 30, 140, .25);
   }
   .grid {
     width: 100%; max-width: 980px; display: grid; gap: clamp(14px, 3vw, 26px);
@@ -55,17 +53,27 @@
   }
   .voice {
     color: #fff; text-decoration: none; font-size: clamp(17px, 3.2vw, 24px); padding: .5em 1.1em; border-radius: 999px;
-    background: rgba(0, 0, 0, .5); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35);
+    background: #6a2fb0; box-shadow: 0 5px 0 #3b1a6e;
   }
-  .logo {
-    width: min(86vw, 460px); height: auto; padding: 14px 26px; border-radius: 28px;
-    background: linear-gradient(135deg, #3b1a6e, #6a2fb0); box-shadow: 0 6px 0 rgba(0, 0, 0, .35), 0 12px 22px rgba(0, 0, 0, .35);
+  .hero {
+    align-self: stretch; margin: 0 -18px; padding: max(14px, env(safe-area-inset-top)) 0 14px;
+    background: linear-gradient(135deg, #3b1a6e, #6a2fb0); box-shadow: 0 8px 18px rgba(60, 20, 110, .3);
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .logo { width: min(70vw, 360px); height: auto; }
+  .shots { align-self: stretch; display: flex; gap: 4px; height: clamp(130px, 30vh, 300px); }
+  .shots img { flex: 1; min-width: 0; height: 100%; object-fit: cover; display: block; }
+  .where { margin: 0; padding: 0 12px; text-align: center; font-size: clamp(18px, 4vw, 30px); }
+  .where span { font-size: .62em; font-weight: 700; }
+  /* telefono in orizzontale: vetrina più bassa, così i giochi si vedono subito */
+  @media (orientation: landscape) and (max-height: 520px) {
+    .hero { gap: 8px; } .logo { width: min(30vw, 240px); } .shots { height: 32vh; }
   }
   /* la lingua in cui la voce dice numeri, colori, animali… */
   .langs { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   .lang {
     border: 0; cursor: pointer; font: inherit; color: #fff; font-size: clamp(18px, 3.6vw, 26px); padding: .5em 1.1em; border-radius: 999px;
-    background: rgba(0, 0, 0, .5); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35);
+    background: #6a2fb0; box-shadow: 0 5px 0 #3b1a6e;
   }
   .lang.on { background: #ffd83a; color: #5a2c00; box-shadow: 0 5px 0 #b98a00; }
   .lang:active { transform: translateY(3px); }
@@ -79,7 +87,16 @@
 </head>
 <body>
 <main>
-  <img class="logo" src="assets/home/logo.png" alt="Balloons Zone - Magic Events">
+  <!-- la vetrina della sala: logo, foto vere e indirizzo -->
+  <section class="hero">
+    <img class="logo" src="assets/home/logo.png" alt="Balloons Zone - Magic Events">
+    <div class="shots">
+      <img src="assets/sala/gonfiabile.jpg" alt="Il gonfiabile giungla della sala">
+      <img src="assets/sala/palline.jpg" alt="La piscina di palline con lo scivolo">
+      <img src="assets/sala/macchinine.jpg" alt="La pista delle macchinine">
+    </div>
+    <p class="where">La sala feste dei bambini a Cagliari<br><span>Viale Monastir 188 · gonfiabili, scivolo, piscina di palline, macchinine</span></p>
+  </section>
   <h1>I giochi online<br>di Balloons Zone</h1>
   <div class="grid" id="grid"></div>
   <div class="langs" role="group" aria-label="Lingua della voce">
