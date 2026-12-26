@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Il trenino delle lettere</title>
+<meta name="claude:search" content="Gioco per bambini per imparare le lettere: un trenino arriva con i vagoni vuoti e una figura (mela, cane, casa…); il bambino trascina le lettere sui vagoni per comporre la parola. Dodici parole da 4 a 6 lettere, con aiuti che diminuiscono e la voce che dice lettere e parole. Lettere, alfabeto, prime parole, lettura.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3a2414">
+<link rel="apple-touch-icon" href="assets/icon-apple.png">
+<link rel="icon" href="assets/icon-192.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #8fd3f7;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; font-weight: 900; color: #fff;
+    user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  .hud {
+    position: fixed; top: 0; left: 0; right: 0; height: calc(64px + env(safe-area-inset-top)); z-index: 6;
+    padding: env(safe-area-inset-top) 10px 0; display: flex; align-items: center; gap: 8px;
+    background: #e8433a; box-shadow: 0 4px 0 #a82a23;
+  }
+  .hud a, .hud .pill {
+    color: #fff; text-decoration: none; flex: none; background: rgba(0, 0, 0, .25); border-radius: 999px;
+    height: 46px; min-width: 46px; padding: 0 14px; font-size: 22px; line-height: 46px; text-align: center;
+  }
+  .hud .title { flex: 1; font-size: clamp(16px, 4vw, 24px); text-shadow: 0 2px 0 rgba(0, 0, 0, .3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #stage {
+    position: fixed; left: 0; right: 0; bottom: 0; top: calc(64px + env(safe-area-inset-top));
+    display: flex; flex-direction: column; overflow: hidden;
+    background: linear-gradient(#8fd3f7, #d6f1ff 62%);
+  }
+  .cloud { position: absolute; top: 6%; left: -30%; width: 22vmin; height: 8vmin; background: #fff; border-radius: 99px; opacity: .85; animation: drift 38s linear infinite; }
+  .cloud::before { content: ""; position: absolute; left: 22%; top: -55%; width: 50%; height: 130%; background: #fff; border-radius: 50%; }
+  .cloud.b { top: 18%; animation-duration: 55s; animation-delay: -20s; transform: scale(.7); }
+  @keyframes drift { to { left: 110%; } }
+
+  /* la figura della parola */
+  #sign { flex: 1; min-height: 0; display: grid; place-items: center; padding: 8px; overflow: hidden; position: relative; z-index: 1; }
+  #picBox {
+    width: var(--p, 200px); height: var(--p, 200px); flex: none; background: #fffdf2; border-radius: 22%; border: 5px solid #fff;
+    box-shadow: 0 6px 0 rgba(0, 0, 0, .18), 0 12px 20px rgba(0, 0, 0, .2); display: grid; place-items: center; cursor: pointer; position: relative;
+  }
+  #picBox img { width: 84%; height: 84%; object-fit: contain; pointer-events: none; }
+  #picBox::after { content: "🔊"; position: absolute; right: -10px; bottom: -10px; font-size: clamp(18px, 4vmin, 28px); background: #ffd83a; border-radius: 50%; width: 1.9em; height: 1.9em; display: grid; place-items: center; box-shadow: 0 3px 0 #c79a00; }
+  #picBox.pop { animation: pop .5s; }
+  @keyframes pop { 40% { transform: scale(1.15) rotate(-4deg); } 70% { transform: scale(.96) rotate(3deg); } }
+
+  /* il treno */
+  #rail { flex: none; position: relative; z-index: 1; padding-bottom: 14px; background: linear-gradient(transparent calc(100% - 26px), #6cc04a calc(100% - 26px)); }
+  #rail::after { content: ""; position: absolute; left: 0; right: 0; bottom: 14px; height: 7px; background: repeating-linear-gradient(90deg, #7a4a21 0 10px, transparent 10px 26px), linear-gradient(#555 0 3px, transparent 3px); }
+  #train { display: flex; align-items: flex-end; justify-content: center; position: relative; z-index: 1; transform: translateX(-120vw); }
+  #train.in { transform: none; transition: transform 1.3s cubic-bezier(.2, .9, .3, 1); }
+  #train.out { transform: translateX(130vw); transition: transform 1.9s cubic-bezier(.6, 0, .9, .5); }
+  #train.chug { animation: chug .35s ease-in-out infinite alternate; }
+  @keyframes chug { to { translate: 0 -2px; } }
+  .wagon { width: var(--u); flex: none; display: flex; flex-direction: column; align-items: center; }
+  .wagon > img { width: 100%; display: block; margin-top: -4%; pointer-events: none; }
+  .slot {
+    width: calc(var(--u) * .78); height: calc(var(--u) * .78); border-radius: 18%; position: relative;
+    border: 3px dashed rgba(255, 255, 255, .95); background: rgba(255, 255, 255, .35); display: grid; place-items: center;
+  }
+  .slot .ghost { font-size: calc(var(--u) * .5); color: rgba(40, 60, 90, .28); line-height: 1; }
+  .slot .ghost[hidden] { display: none; }
+  .slot.full { border-color: transparent; background: none; }
+  .slot.want { border-color: #ffd83a; background: rgba(255, 216, 58, .45); animation: want .6s ease-in-out infinite alternate; }
+  @keyframes want { to { transform: scale(1.08); } }
+  #loco { width: calc(var(--u) * 1.14); flex: none; display: block; margin-left: -1%; pointer-events: none; }
+
+  /* le lettere da trascinare */
+  #tray {
+    flex: none; position: relative; z-index: 2; background: #6cc04a; display: flex; flex-wrap: wrap; justify-content: center; align-content: center;
+    gap: calc(var(--u) * .16); padding: calc(var(--u) * .2) 10px calc(var(--u) * .24 + env(safe-area-inset-bottom)); min-height: calc(var(--u) * 1.3);
+  }
+  .tile {
+    width: calc(var(--u) * .78); height: calc(var(--u) * .78); border-radius: 18%; display: grid; place-items: center; flex: none;
+    font-size: calc(var(--u) * .54); line-height: 1; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .25);
+    background: var(--c, #1f8fd6); box-shadow: 0 5px 0 rgba(0, 0, 0, .28), inset 0 3px 0 rgba(255, 255, 255, .35);
+    cursor: grab; touch-action: none; position: relative; z-index: 1;
+  }
+  .tile.drag { z-index: 9; box-shadow: 0 14px 18px rgba(0, 0, 0, .35); scale: 1.12; cursor: grabbing; }
+  .tile.back { transition: transform .3s cubic-bezier(.3, 1.5, .5, 1); }
+  .tile.no { animation: shake .35s; }
+  .tile.placed { position: absolute; inset: -3px; width: auto; height: auto; cursor: default; animation: land .4s; }
+  .tile.gone { visibility: hidden; }
+  @keyframes shake { 25% { translate: -7px 0; } 75% { translate: 7px 0; } }
+  @keyframes land { from { scale: 1.4; } 60% { scale: .9; } }
+
+  #bar {
+    position: fixed; left: 0; right: 0; top: calc(64px + env(safe-area-inset-top) + 34vh); z-index: 5; display: none;
+    flex-direction: column; align-items: center; gap: 12px; padding: 0 12px; text-align: center;
+  }
+  #bar.on { display: flex; animation: up .5s backwards; }
+  #bar .word { font-size: clamp(40px, 12vmin, 96px); color: #ffd83a; letter-spacing: .08em; -webkit-text-stroke: 2px #7a2a12; text-shadow: 0 6px 0 #7a2a12, 0 10px 18px rgba(0, 0, 0, .35); }
+  @keyframes up { from { transform: scale(.4); opacity: 0; } }
+
+  .screen {
+    position: fixed; inset: 0; z-index: 10; display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2.4vh; padding: 20px; text-align: center; background: rgba(120, 30, 20, .8);
+  }
+  .screen.on { display: flex; }
+  h1 {
+    margin: 0; font-size: clamp(34px, 8vw, 76px); line-height: 1.02; color: #ffd83a;
+    -webkit-text-stroke: 2px #7a2a12; text-shadow: 0 6px 0 #7a2a12, 0 10px 18px rgba(0, 0, 0, .5);
+  }
+  .screen p { margin: 0; font-size: clamp(18px, 3.6vw, 28px); text-shadow: 0 2px 0 rgba(0, 0, 0, .5); }
+  .play {
+    border: 0; cursor: pointer; font: inherit; color: #fff; font-size: clamp(26px, 5.5vw, 44px);
+    padding: .45em 1.5em; border-radius: 999px; background: linear-gradient(#ff9a2e, #f0600a);
+    box-shadow: 0 7px 0 #a63c00, 0 14px 22px rgba(0, 0, 0, .45); text-shadow: 0 3px 0 rgba(0, 0, 0, .3);
+  }
+  .play:active { transform: translateY(5px); box-shadow: 0 2px 0 #a63c00; }
+  .alt {
+    border: 0; cursor: pointer; font: inherit; color: #fff; font-size: clamp(17px, 3.2vw, 24px); text-decoration: none; display: inline-block;
+    padding: .5em 1.1em; border-radius: 999px; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35);
+  }
+  .hero { height: min(22vh, 150px); filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .4)); animation: bounce 1.2s ease-in-out infinite alternate; }
+  @keyframes bounce { to { transform: translateY(-10px) scale(1.05); } }
+  .conf { position: fixed; top: -24px; z-index: 11; width: 12px; height: 18px; border-radius: 3px; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translate(var(--sx), 112vh) rotate(900deg); } }
+</style>
+</head>
+<body>
+
+<div class="hud">
+  <a href="index.html" aria-label="Tutti i giochi">🏠</a>
+  <div class="title" id="title">Parola 1</div>
+  <div class="pill" id="count">🚂 0/4</div>
+</div>
+<div id="stage">
+  <div class="cloud"></div><div class="cloud b"></div>
+  <div id="sign"><div id="picBox" aria-label="Riascolta la parola"><img id="pic" alt=""></div></div>
+  <div id="rail"><div id="train"></div></div>
+  <div id="tray"></div>
+</div>
+<div id="bar">
+  <div class="word" id="word"></div>
+  <button class="play" id="btnNext">Avanti ▶</button>
+  <button class="alt" id="btnReplay">↺ Rifai</button>
+</div>
+
+<div class="screen on" id="start">
+  <img class="hero" src="assets/treno/locomotiva.png" alt="">
+  <h1>Il trenino delle lettere</h1>
+  <p>Trascina le lettere sui vagoni<br>per scrivere la parola della figura!</p>
+  <button class="play" id="btnStart">Gioca</button>
+  <button class="alt" id="btnRestart" hidden>Ricomincia dalla prima parola</button>
+  <a class="alt" href="index.html">🏠 Tutti i giochi</a>
+</div>
+
+<script src="voce.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  // Le parole: say = come la dice la voce, ids = il pezzo già registrato per gli altri giochi
+  const WORDS = [
+    { w: 'MELA',   img: 'assets/apple.png',          say: 'Una mela!',   ids: ['mela_1'] },
+    { w: 'CANE',   img: 'assets/memory/cane.png',    say: 'Il cane!',    ids: ['animale_cane'] },
+    { w: 'CASA',   img: 'assets/puntini/casa.png',   say: 'Una casa!',   ids: ['disegno_casa'] },
+    { w: 'RANA',   img: 'assets/memory/rana.png',    say: 'La rana!',    ids: ['animale_rana'] },
+    { w: 'UOVO',   img: 'assets/mostro/uovo.png',    say: 'Un uovo!',    ids: ['uovo_1'] },
+    { w: 'GATTO',  img: 'assets/memory/gatto.png',   say: 'Il gatto!',   ids: ['animale_gatto'] },
+    { w: 'LEONE',  img: 'assets/memory/leone.png',   say: 'Il leone!',   ids: ['animale_leone'] },
+    { w: 'PESCE',  img: 'assets/puntini/pesce.png',  say: 'Un pesce!',   ids: ['disegno_pesce'] },
+    { w: 'BARCA',  img: 'assets/puntini/barca.png',  say: 'Una barca!',  ids: ['disegno_barca'] },
+    { w: 'MUCCA',  img: 'assets/memory/mucca.png',   say: 'La mucca!',   ids: ['animale_mucca'] },
+    { w: 'RAZZO',  img: 'assets/puntini/razzo.png',  say: 'Un razzo!',   ids: ['disegno_razzo'] },
+    { w: 'STELLA', img: 'assets/puntini/stella.png', say: 'Una stella!', ids: ['disegno_stella'] },
+  ];
+  const HELP_UNTIL = 4, EXTRA_FROM = 8;        // prime 4 parole: lettere in trasparenza sui vagoni · dalla nona: due lettere in più
+  const LETTERS = { A: 'a', B: 'bi', C: 'ci', E: 'e', G: 'gi', L: 'elle', M: 'emme', N: 'enne', O: 'o', P: 'pi', R: 'erre', S: 'esse', T: 'ti', U: 'u', V: 'vu', Z: 'zeta' };
+  const COLORS = ['#e8433a', '#f08a1c', '#2fa84f', '#7b4bd6', '#1f8fd6', '#e24fa5', '#12a5a0'];
+
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+
+  // ---------- Audio ----------
+  let ac = null;
+  const muted = () => store.get('franci-muto') === '1';
+  function audio() {
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (ac && ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function tone(freq, to, dur, vol, type, delay) {
+    if (muted() || !audio()) return;
+    const t0 = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0); o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur);
+  }
+  const sfx = {
+    put(n) { const f = 440 * Math.pow(1.122, n); tone(f, f * 1.5, 0.14, 0.16, 'triangle'); },
+    no()   { tone(240, 170, 0.2, 0.1, 'sine'); },
+    toot() { [0, 0.28].forEach(d => { tone(587, 587, 0.22, 0.12, 'square', d); tone(740, 740, 0.22, 0.1, 'square', d); }); },
+    win()  { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.2, 0.16, 'triangle', i * 0.11)); },
+  };
+  // le parole sono in italiano: la tua voce se registrata, altrimenti quella del telefono (se la voce non è spenta)
+  function say(text, ids) {
+    if (muted() || store.get('franci-voce') === '') return;
+    if (window.Voce) { if (ids && Voce.play('it', ids)) { try { speechSynthesis.cancel(); } catch (e) {} return; } Voce.stop(); }
+    try {
+      const u = new SpeechSynthesisUtterance(String(text));
+      u.lang = 'it-IT'; speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  // ---------- Stato ----------
+  let level = Math.min(WORDS.length - 1, Math.max(0, parseInt(store.get('franci-treno-parola'), 10) || 0));
+  let slots = [], tiles = [], placed = 0, done = false, timers = [];
+  const train = $('train'), tray = $('tray'), stage = $('stage');
+  const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+  const W = () => WORDS[level];
+  function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); }
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  function layout() {
+    const n = W().w.length, box = stage.getBoundingClientRect();
+    const u = Math.max(40, Math.min(130, (box.width - 12) / (n + 1.16), box.height * 0.2));
+    stage.style.setProperty('--u', u + 'px');
+    const sign = $('sign');                       // la figura prende lo spazio che resta sopra il treno
+    stage.style.setProperty('--p', '40px');
+    stage.style.setProperty('--p', Math.max(40, Math.min(sign.clientHeight - 22, sign.clientWidth - 30, 280)) + 'px');
+  }
+  window.addEventListener('resize', layout);
+
+  function loadLevel() {
+    timers.forEach(clearTimeout); timers = [];
+    const word = W().w;
+    placed = 0; done = false;
+    $('bar').classList.remove('on');
+    $('pic').src = W().img;
+    $('title').textContent = 'Parola ' + (level + 1) + ' di ' + WORDS.length;
+    train.className = ''; train.textContent = ''; tray.textContent = '';
+    slots = [...word].map((ch, i) => {
+      const wg = document.createElement('div'); wg.className = 'wagon';
+      wg.innerHTML = '<div class="slot"><span class="ghost"></span></div><img src="assets/treno/vagone.png" alt="">';
+      const el = wg.querySelector('.slot'), ghost = el.querySelector('.ghost');
+      ghost.textContent = ch; ghost.hidden = level >= HELP_UNTIL;
+      train.appendChild(wg);
+      return { ch, el, ghost, tile: null, errors: 0 };
+    });
+    const loco = new Image(); loco.id = 'loco'; loco.alt = ''; loco.src = 'assets/treno/locomotiva.png'; train.appendChild(loco);
+    let letters = [...word];
+    if (level >= EXTRA_FROM) letters = letters.concat(shuffle(Object.keys(LETTERS).filter(c => !word.includes(c))).slice(0, 2));
+    do { shuffle(letters); } while (letters.slice(0, word.length).join('') === word);
+    tiles = letters.map((ch, i) => {
+      const el = document.createElement('div'); el.className = 'tile'; el.textContent = ch;
+      el.style.setProperty('--c', COLORS[i % COLORS.length]);
+      const t = { ch, el, slot: null };
+      el.addEventListener('pointerdown', e => grab(e, t));
+      tray.appendChild(el);
+      return t;
+    });
+    setCount(); layout(); markWant();
+    void train.offsetWidth; train.classList.add('in', 'chug');           // il treno arriva
+    later(() => { train.classList.remove('chug'); sfx.toot(); }, 1300);
+    later(() => { $('picBox').classList.add('pop'); say(W().say, W().ids); later(() => $('picBox').classList.remove('pop'), 500); }, 1700);
+  }
+  function setCount() { $('count').textContent = '🚂 ' + placed + '/' + W().w.length; }
+  const firstEmpty = () => slots.find(s => !s.tile);
+  function markWant() { const f = firstEmpty(); slots.forEach(s => s.el.classList.toggle('want', s === f && !done && level < HELP_UNTIL)); }
+
+  function place(t, s) {
+    t.slot = s; s.tile = t; s.ghost.hidden = true; s.el.classList.add('full');
+    const ghost = document.createElement('div'); ghost.className = 'tile gone'; tray.replaceChild(ghost, t.el);   // lascia il posto vuoto nella fila
+    t.el.classList.remove('drag', 'back', 'no'); t.el.style.transform = ''; t.el.classList.add('placed'); s.el.appendChild(t.el);
+    placed++; sfx.put(slots.indexOf(s)); setCount(); markWant();
+    say(LETTERS[t.ch], ['lettera_' + t.ch.toLowerCase()]);
+    if (placed === slots.length) later(finish, 900);
+  }
+  function wrong(t, s) {
+    t.el.classList.remove('no'); void t.el.offsetWidth; t.el.classList.add('no'); sfx.no();
+    if (s && ++s.errors >= 2) s.ghost.hidden = false;       // dopo due sbagli il vagone mostra la sua lettera
+  }
+
+  // ---------- Trascinamento ----------
+  let drag = null;
+  function grab(e, t) {
+    if (t.slot || done || drag) return;
+    audio(); e.preventDefault();
+    drag = { t, id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+    t.el.classList.remove('back', 'no'); t.el.classList.add('drag');
+    try { t.el.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+  window.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.hypot(dx, dy) > 8) drag.moved = true;
+    drag.t.el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+  });
+  function release(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const t = drag.t, moved = drag.moved; drag = null;
+    t.el.classList.remove('drag');
+    if (!moved) { drop(t, firstEmpty(), true); return; }       // solo un tocco: va sul primo vagone libero
+    const r = t.el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let best = null, bd = r.width * 1.1;
+    for (const s of slots) {
+      if (s.tile) continue;
+      const q = s.el.getBoundingClientRect(), d = Math.hypot(q.left + q.width / 2 - cx, q.top + q.height / 2 - cy);
+      if (d < bd) { bd = d; best = s; }
+    }
+    drop(t, best, false);
+  }
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
+  function drop(t, s, tap) {
+    if (s && s.ch === t.ch) { place(t, s); return; }
+    // conta la lettera, non la tessera: le due O di UOVO vanno bene su tutti e due i vagoni
+    t.el.classList.add('back'); t.el.style.transform = '';
+    if (s || tap) wrong(t, s);
+  }
+
+  function finish() {
+    done = true; markWant();
+    say(W().say, W().ids); sfx.win(); confetti();
+    const last = level === WORDS.length - 1;
+    store.set('franci-treno-parola', String(last ? 0 : level + 1));
+    $('word').textContent = W().w;
+    $('btnNext').textContent = last ? '↺ Ricomincia' : 'Avanti ▶';
+    later(() => { sfx.toot(); train.classList.remove('in'); train.classList.add('chug', 'out'); }, 1500);   // il treno riparte
+    later(() => $('bar').classList.add('on'), 2400);
+  }
+  $('picBox').addEventListener('pointerdown', () => { audio(); say(W().say, W().ids); });
+
+  function confetti() {
+    const cols = ['#ffd83a', '#ff5a4d', '#3cc24f', '#1f8fd6', '#e24fa5', '#fff'];
+    for (let i = 0; i < 70; i++) {
+      const c = document.createElement('div');
+      c.className = 'conf'; c.style.left = Math.random() * 100 + 'vw'; c.style.background = cols[i % cols.length];
+      c.style.setProperty('--sx', (Math.random() * 30 - 15) + 'vw');
+      c.style.animationDuration = (1.6 + Math.random() * 1.6) + 's'; c.style.animationDelay = Math.random() * .5 + 's';
+      document.body.appendChild(c); setTimeout(() => c.remove(), 4000);
+    }
+  }
+
+  // ---------- Pulsanti ----------
+  $('btnStart').onclick = () => { audio(); show(''); loadLevel(); };
+  $('btnRestart').onclick = () => { audio(); level = 0; store.set('franci-treno-parola', '0'); show(''); loadLevel(); };
+  $('btnNext').onclick = () => { level = level === WORDS.length - 1 ? 0 : level + 1; loadLevel(); };
+  $('btnReplay').onclick = () => loadLevel();
+  if (level > 0) { $('btnStart').textContent = 'Continua (parola ' + (level + 1) + ')'; $('btnRestart').hidden = false; }
+
+  window.__treno = {
+    WORDS,
+    get level() { return level; }, set level(v) { level = v; loadLevel(); },
+    get placed() { return placed; }, get done() { return done; },
+    get tiles() { return tiles.map(t => ({ ch: t.ch, placed: !!t.slot })); },
+    get slots() { return slots.map(s => ({ ch: s.ch, full: !!s.tile, ghost: !s.ghost.hidden, errors: s.errors })); },
+    tap(i) { drop(tiles[i], firstEmpty(), true); },
+    dropOn(i, j) { drop(tiles[i], slots[j].tile ? null : slots[j], false); },
+  };
+
+  try {
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

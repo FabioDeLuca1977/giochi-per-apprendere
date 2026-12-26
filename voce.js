@@ -52,6 +52,9 @@
     { id: 'castello',  it: 'Un castello!',   en: 'A castle!' },
   ];
 
+  // Le lettere del trenino: come si chiamano
+  const LETTERS = { a: 'la a', b: 'la bi', c: 'la ci', e: 'la e', g: 'la gi', l: 'la elle', m: 'la emme', n: 'la enne', o: 'la o', p: 'la pi', r: 'la erre', s: 'la esse', t: 'la ti', u: 'la u', v: 'la vu', z: 'la zeta' };
+
   const DB = 'franci-voce', STORE = 'clips';
   function open() {
     return new Promise((res, rej) => {
@@ -143,5 +146,5 @@
     buffers.delete(lang + ':' + id);
   }
 
-  window.Voce = { FOODS, ANIMALS, DRAWINGS, ready, play, stop, save, remove, ctx, has: (lang, id) => buffers.has(lang + ':' + id) };
+  window.Voce = { FOODS, ANIMALS, DRAWINGS, LETTERS, ready, play, stop, save, remove, ctx, has: (lang, id) => buffers.has(lang + ':' + id) };
 })();
