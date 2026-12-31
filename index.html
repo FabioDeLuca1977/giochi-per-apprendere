@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>I giochi online di Balloons Zone</title>
-<meta name="claude:search" content="Pagina iniziale dei giochi online di Balloons Zone: una griglia di grandi riquadri colorati, uno per gioco, da toccare per iniziare a giocare. Sfondo in legno in stile cartone. Menu di giochi per bambini.">
+<meta name="description" content="I giochi online gratuiti di Balloons Zone, la sala feste dei bambini a Cagliari.">
+<meta name="claude:search" content="Pagina iniziale dei giochi online di Balloons Zone, sala feste per bambini a Cagliari: foto della sala, palloncini, il gioco di oggi in evidenza e una griglia di grandi copertine da toccare per giocare.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#3b1a6e">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13,169 +14,170 @@
 <meta name="apple-mobile-web-app-title" content="Giochi Balloons Zone">
 <link rel="apple-touch-icon" href="assets/icon-apple.png">
 <link rel="icon" href="assets/icon-192.png">
+<link rel="preload" href="assets/font/fredoka.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  @font-face { font-family: Fredoka; src: url(assets/font/fredoka.woff2) format('woff2'); font-weight: 600 700; font-display: swap; }
+  @font-face { font-family: Nunito; src: url(assets/font/nunito.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+  :root { --viola: #5a2a94; --notte: #34155f; --lilla: #eed6fb; --velo: #f3ebfb; --rosa: #d494c1; --oro: #e9c46a; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html { height: 100%; }
   body {
-    margin: 0; min-height: 100%;
-    background: #f1e6fb;
-    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; font-weight: 900; color: #fff;
-    user-select: none; -webkit-user-select: none;
+    margin: 0; background: var(--velo); color: var(--viola); overflow-x: hidden;
+    font: 700 17px/1.4 Nunito, "Segoe UI", system-ui, sans-serif; user-select: none; -webkit-user-select: none;
   }
-  main {
-    min-height: 100vh; min-height: 100dvh;
-    padding: 0 18px max(26px, env(safe-area-inset-bottom));
-    display: flex; flex-direction: column; align-items: center; gap: clamp(16px, 4vh, 34px);
-  }
-  h1 {
-    margin: 0; text-align: center; font-size: clamp(34px, 8vw, 72px); line-height: 1.05; color: #6a2fb0;
-    text-shadow: 0 3px 0 #fff, 0 6px 12px rgba(80, 30, 140, .25);
-  }
-  .grid {
-    width: 100%; max-width: 980px; display: grid; gap: clamp(14px, 3vw, 26px);
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  }
-  @media (max-width: 460px) { .grid { grid-template-columns: 1fr 1fr; } }
-  .card {
-    position: relative; display: flex; flex-direction: column; text-decoration: none; color: #fff;
-    border-radius: 26px; overflow: hidden; background: var(--c, #f0700a);
-    box-shadow: 0 8px 0 rgba(0, 0, 0, .35), 0 16px 24px rgba(0, 0, 0, .4), inset 0 0 0 4px rgba(255, 255, 255, .35);
-    transition: transform .12s;
-  }
-  a.card:active { transform: translateY(5px) scale(.98); }
-  a.card:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
-  .cover { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: clamp(64px, 16vw, 120px); line-height: 1; }
-  .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .cover img.sprite { width: 68%; height: 68%; object-fit: contain; filter: drop-shadow(0 8px 8px rgba(0, 0, 0, .35)); }
-  .name {
-    padding: .55em .5em .65em; text-align: center; font-size: clamp(17px, 3.4vw, 26px); line-height: 1.1;
-    background: rgba(0, 0, 0, .28); text-shadow: 0 2px 0 rgba(0, 0, 0, .4);
-  }
-  .voice {
-    color: #fff; text-decoration: none; font-size: clamp(17px, 3.2vw, 24px); padding: .5em 1.1em; border-radius: 999px;
-    background: #6a2fb0; box-shadow: 0 5px 0 #3b1a6e;
-  }
+  h1, h2, .name, .lang { font-family: Fredoka, Nunito, "Trebuchet MS", system-ui, sans-serif; }
+
+  /* ---------- la sala: foto vera velata di viola, come sul sito ---------- */
   .hero {
-    align-self: stretch; margin: 0 -18px; padding: max(14px, env(safe-area-inset-top)) 0 14px;
-    background: linear-gradient(135deg, #3b1a6e, #6a2fb0); box-shadow: 0 8px 18px rgba(60, 20, 110, .3);
-    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    position: relative; isolation: isolate; color: #fff; text-align: center; overflow: hidden; margin-bottom: -2px;
+    padding: max(20px, env(safe-area-inset-top)) 18px clamp(64px, 13vw, 110px);
+    background: linear-gradient(180deg, rgba(52, 21, 95, .93) 0%, rgba(90, 42, 148, .80) 55%, rgba(150, 80, 170, .66) 100%), url(assets/sala/z-palline.jpg) center 72% / cover;
   }
-  .logo { width: min(70vw, 360px); height: auto; }
-  .shots { align-self: stretch; justify-self: stretch; display: flex; gap: 4px; height: clamp(120px, 24vh, 220px); }
-  .shots img { flex: 1; min-width: 0; height: 100%; object-fit: cover; display: block; }
-  .where { margin: 0; padding: 0 12px; text-align: center; font-size: clamp(18px, 4vw, 30px); }
-  .where span { font-size: .62em; font-weight: 700; }
-  /* schermi larghi e telefono in orizzontale: logo e indirizzo a sinistra, foto a destra, così i giochi si vedono subito */
-  @media (min-width: 700px), (orientation: landscape) and (max-height: 520px) {
-    .hero {
-      display: grid; grid-template-columns: minmax(220px, 34%) 1fr; grid-template-areas: "logo shots" "where shots";
-      align-items: center; justify-items: center; gap: 0; padding: env(safe-area-inset-top) 0 0;
-    }
-    .logo { grid-area: logo; width: min(82%, 320px); align-self: end; }
-    .where { grid-area: where; align-self: start; padding: 6px 14px 0; font-size: clamp(15px, 1.9vw, 22px); }
-    .shots { grid-area: shots; height: clamp(150px, 30vh, 260px); }
+  .logo { display: block; width: min(64vw, 330px); height: auto; margin: 0 auto; }
+  h1 { margin: 10px 0 0; font-size: clamp(34px, 8.6vw, 66px); line-height: 1.02; font-weight: 700; text-shadow: 0 4px 18px rgba(30, 5, 70, .45); }
+  h1 em { font-style: normal; color: var(--lilla); }
+  .where { margin: 10px 0 0; font-size: clamp(15px, 3.8vw, 20px); }
+  .wave { position: absolute; left: -1px; right: -1px; bottom: -2px; width: calc(100% + 2px); height: clamp(34px, 7vw, 76px); display: block; }
+
+  .shots { display: flex; justify-content: center; margin: 22px auto 0; padding: 0; max-width: 780px; list-style: none; }
+  .shots li {
+    flex: 1 1 0; min-width: 0; margin: 0 -5px; padding: 6px 6px 0; border-radius: 16px; background: #fff; color: var(--viola);
+    box-shadow: 0 12px 26px rgba(30, 5, 70, .42); transform: rotate(var(--r)) translateY(var(--y)); z-index: var(--z, 0);
   }
-  /* la lingua in cui la voce dice numeri, colori, animali… */
-  .langs { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-  .lang {
-    border: 0; cursor: pointer; font: inherit; color: #fff; font-size: clamp(18px, 3.6vw, 26px); padding: .5em 1.1em; border-radius: 999px;
-    background: #6a2fb0; box-shadow: 0 5px 0 #3b1a6e;
+  .shots img { display: block; width: 100%; aspect-ratio: 1 / 1.06; object-fit: cover; border-radius: 11px; }
+  .shots span { display: block; padding: 5px 0 7px; font: 600 clamp(13px, 3.4vw, 19px)/1.1 Fredoka, Nunito, sans-serif; }
+
+  /* i palloncini del logo: fluttuano, e se li tocchi scoppiano */
+  .ball { position: absolute; z-index: -1; width: var(--w); padding: 0; border: 0; background: none; cursor: pointer; animation: su 7s ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
+  .ball svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 8px 12px rgba(30, 5, 70, .35)); transition: transform .16s, opacity .16s; }
+  .hero > div, .shots, .wave { pointer-events: none; }   /* così il tocco arriva ai palloncini */
+  .ball.pop svg { transform: scale(1.5); opacity: 0; }
+  @keyframes su { from { transform: translateY(10px) rotate(-3deg); } to { transform: translateY(-14px) rotate(4deg); } }
+
+  /* ---------- i giochi ---------- */
+  main { position: relative; max-width: 1000px; margin: 0 auto; padding: 4px 16px 44px; }
+  h2 { margin: 0 0 16px; text-align: center; font-size: clamp(28px, 7vw, 46px); line-height: 1.1; font-weight: 700; }
+  .grid { display: grid; gap: clamp(14px, 3vw, 24px); grid-template-columns: 1fr 1fr; }
+  .card {
+    position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 24px; background: #fff; color: var(--viola);
+    text-decoration: none; box-shadow: 0 6px 0 #d9c3ee, 0 14px 26px rgba(90, 42, 148, .2); transition: transform .14s, box-shadow .14s;
   }
-  .lang.on { background: #ffd83a; color: #5a2c00; box-shadow: 0 5px 0 #b98a00; }
-  .lang:active { transform: translateY(3px); }
-  .note { margin: 0; max-width: 34em; text-align: center; font-size: 15px; line-height: 1.4; font-weight: 700; color: #4b2a78; }
-  .soon { filter: saturate(.45) brightness(.72); }
-  .soon::after {
-    content: "Presto!"; position: absolute; top: 14px; right: -36px; transform: rotate(35deg);
-    background: #ffd83a; color: #7a3b00; padding: 4px 44px; font-size: clamp(13px, 2.6vw, 18px);
-    box-shadow: 0 3px 6px rgba(0, 0, 0, .4);
+  .card:active { transform: translateY(5px); box-shadow: 0 1px 0 #d9c3ee, 0 6px 12px rgba(90, 42, 148, .2); }
+  .card:focus-visible, .lang:focus-visible, .foot a:focus-visible { outline: 4px solid var(--rosa); outline-offset: 3px; }
+  .card img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+  .name { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px 8px 12px; font-size: clamp(17px, 4.6vw, 24px); line-height: 1.08; font-weight: 600; }
+  .wide { grid-column: 1 / -1; }
+  .wide img { aspect-ratio: 16 / 10; }
+  .today { background: linear-gradient(120deg, var(--viola), #8d3aa3); color: #fff; box-shadow: 0 6px 0 var(--notte), 0 16px 30px rgba(90, 42, 148, .36); }
+  .today .name { justify-content: space-between; gap: 12px; padding: 14px 16px 16px 20px; font-size: clamp(24px, 6.6vw, 38px); text-align: left; }
+  .today small { display: block; font: 700 clamp(14px, 3.6vw, 18px)/1.3 Nunito, sans-serif; color: var(--lilla); }
+  .go { flex: none; width: 62px; height: 62px; border-radius: 50%; background: #fff; display: grid; place-items: center; animation: pulsa 1.8s ease-in-out infinite; }
+  .go::before { content: ""; margin-left: 5px; border: solid transparent; border-width: 14px 0 14px 22px; border-left-color: var(--viola); }
+  @keyframes pulsa { 50% { transform: scale(1.1); } }
+  @media (min-width: 680px) {
+    .grid { grid-template-columns: repeat(3, 1fr); }
+    .wide:not(.today) { grid-column: auto; }
+    .wide:not(.today) img { aspect-ratio: 1; }
+    .today { flex-direction: row; }
+    .today img { width: 50%; aspect-ratio: 16 / 11; }
+    .today .name { padding: 24px 30px; align-items: center; }
+    .go { width: 84px; height: 84px; }
+    .go::before { border-width: 18px 0 18px 29px; }
+    .hero { padding-top: 26px; }
   }
+  /* computer: logo e titolo a sinistra, foto a destra, così i giochi si vedono subito */
+  @media (min-width: 960px), (orientation: landscape) and (max-height: 520px) {
+    .hero { display: grid; grid-template-columns: 1fr 1.1fr; column-gap: 40px; align-items: center; padding-left: max(24px, calc(50vw - 520px)); padding-right: max(24px, calc(50vw - 520px)); }
+    .shots { grid-column: 2; grid-row: 1; margin: 0; width: 100%; }
+    h1 { font-size: clamp(30px, 4.6vw, 58px); }
+    .logo { width: min(100%, 300px); }
+  }
+
+  @media (orientation: landscape) and (max-height: 520px) { .ball { display: none; } }
+
+  /* ---------- in fondo ---------- */
+  .foot { background: linear-gradient(135deg, var(--notte), var(--viola)); color: #fff; text-align: center; padding: 28px 18px max(30px, env(safe-area-inset-bottom)); }
+  .langs { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .lang { border: 0; cursor: pointer; font-size: clamp(19px, 5vw, 24px); font-weight: 600; padding: .5em 1.2em; border-radius: 999px; color: #fff; background: rgba(255, 255, 255, .16); }
+  .lang.on { background: #fff; color: var(--viola); }
+  .foot p { margin: 18px auto 0; max-width: 34em; }
+  .foot a { color: #fff; border-radius: 6px; }
+  .foot .note { font-size: 15px; color: var(--lilla); }
+  @media (prefers-reduced-motion: reduce) { .ball, .go { animation: none; } }
 </style>
 </head>
 <body>
-<main>
-  <!-- la vetrina della sala: logo, foto vere e indirizzo -->
-  <section class="hero">
-    <img class="logo" src="assets/home/logo.png" alt="Balloons Zone - Magic Events">
-    <div class="shots">
-      <img src="assets/sala/gonfiabile.jpg" alt="Il gonfiabile giungla della sala">
-      <img src="assets/sala/palline.jpg" alt="La piscina di palline con lo scivolo">
-      <img src="assets/sala/macchinine.jpg" alt="La pista delle macchinine">
-    </div>
-    <p class="where">La sala feste dei bambini a Cagliari<br><span>Viale Monastir 188 · gonfiabili, scivolo, piscina di palline, macchinine</span></p>
-  </section>
-  <h1>I giochi online<br>di Balloons Zone</h1>
-  <div class="grid" id="grid"></div>
-  <div class="langs" role="group" aria-label="Lingua della voce">
-    <button class="lang" data-lang="it-IT">🇮🇹 Italiano</button>
-    <button class="lang" data-lang="en-GB">🇬🇧 English</button>
+<header class="hero">
+  <div>
+    <img class="logo" src="assets/home/logo.png" width="900" height="316" alt="Balloons Zone - Magic Events">
+    <h1>I giochi online<br><em>di Balloons Zone</em></h1>
+    <p class="where">La sala feste dei bambini a Cagliari<br>Viale Monastir 188</p>
   </div>
-  <a class="voice" href="voce.html">🎙️ La mia voce</a>
-  <p class="note">La voce italiana dei giochi è creata con l'intelligenza artificiale: non è la registrazione di una persona reale.</p>
+  <ul class="shots">
+    <li style="--r:-6deg;--y:8px"><img src="assets/sala/p-gonfiabile.jpg" alt="Il gonfiabile della giungla nella sala"><span>Gonfiabile</span></li>
+    <li style="--r:1.5deg;--y:-4px;--z:1"><img src="assets/sala/p-palline.jpg" alt="La piscina di palline con lo scivolo"><span>Palline</span></li>
+    <li style="--r:6deg;--y:9px"><img src="assets/sala/p-macchinine.jpg" alt="La pista delle macchinine"><span>Macchinine</span></li>
+  </ul>
+  <svg class="wave" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#f3ebfb" d="M0 46C160 4 300 2 450 34s290 44 430 10 230-32 320-8v44H0z"/></svg>
+</header>
+<main>
+  <h2>A cosa giochiamo?</h2>
+  <div class="grid" id="grid"></div>
 </main>
-
+<footer class="foot">
+  <div class="langs" role="group" aria-label="Lingua della voce">
+    <button class="lang" data-lang="it-IT">Italiano</button>
+    <button class="lang" data-lang="en-GB">English</button>
+  </div>
+  <p>Vuoi festeggiare da noi? <a href="https://balloonszone.it/" target="_blank" rel="noopener">Scopri la sala</a></p>
+  <p class="note">La voce italiana dei giochi è creata con l'intelligenza artificiale: non è la registrazione di una persona reale. <a href="voce.html">Usa la tua voce</a></p>
+</footer>
 <script>
 (() => {
   'use strict';
-
-  // ---------- L'elenco dei giochi: per aggiungerne uno basta una riga ----------
-  // page: la pagina del gioco (se manca, il riquadro compare come "Presto!")
-  // La copertina è assets/home/<id>.png (o .jpg); se non c'è si usa "sprite" o l'emoji.
+  // ---------- L'elenco dei giochi: per aggiungerne uno basta una riga (copertina: assets/home/<id>.jpg) ----------
   const GAMES = [
-    { id: 'frutta', name: 'Taglia la frutta',      page: 'frutta.html', color: '#f0700a', sprite: 'assets/watermelon.png', emoji: '🍉' },
-    { id: 'mostro', name: 'Il mostro mangione',    page: 'mostro.html', color: '#7b4bd6', emoji: '👾' },
-    { id: 'biglie', name: 'La pista delle biglie', page: 'biglie.html', color: '#1f8fd6', emoji: '🔵' },
-    { id: 'memory', name: 'Memory degli animali',  page: 'memory.html', color: '#2fa84f', emoji: '🐶' },
-    { id: 'puntini', name: 'Unisci i puntini',     page: 'puntini.html', color: '#d1367f', emoji: '✏️' },
-    { id: 'treno',  name: 'Il trenino delle lettere', page: 'treno.html', color: '#e8433a', emoji: '🚂' },
-    { id: 'colori', name: 'Acchiappa i colori',    page: 'colori.html', color: '#12a5a0', emoji: '🎨' },
-    { id: 'labirinto', name: 'Il labirinto del topolino', page: 'labirinto.html', color: '#8a5a2b', emoji: '🐭' },
-    { id: 'forme',  name: 'Le forme al loro posto', page: 'forme.html', color: '#7b4bd6', emoji: '🔺' },
-    { id: 'musica', name: 'La musica degli animali', page: 'musica.html', color: '#e24fa5', emoji: '🎹' },
+    ['frutta', 'Taglia la frutta'], ['mostro', 'Il mostro mangione'], ['biglie', 'La pista delle biglie'], ['memory', 'Memory degli animali'],
+    ['puntini', 'Unisci i puntini'], ['treno', 'Il trenino delle lettere'], ['colori', 'Acchiappa i colori'],
+    ['labirinto', 'Il labirinto del topolino'], ['forme', 'Le forme al loro posto'], ['musica', 'La musica degli animali'],
   ];
-
+  const now = new Date(), day = Math.floor((now - now.getTimezoneOffset() * 60000) / 864e5);   // il gioco del giorno cambia a mezzanotte
+  const list = GAMES.slice(), [first] = list.splice(day % list.length, 1);
   const grid = document.getElementById('grid');
-  for (const g of GAMES) {
-    const card = document.createElement(g.page ? 'a' : 'div');
-    card.className = 'card' + (g.page ? '' : ' soon');
-    card.style.setProperty('--c', g.color);
-    if (g.page) card.href = g.page; else card.setAttribute('aria-disabled', 'true');
+  [first, ...list].forEach(([id, title], i) => {
+    const a = document.createElement('a');
+    a.href = id + '.html';
+    // sul telefono i giochi vanno a due a due: se l'ultimo resta solo, prende tutta la riga
+    a.className = 'card' + (i === 0 ? ' wide today' : i === list.length && list.length % 2 ? ' wide' : '');
+    const im = new Image(); im.alt = ''; im.width = im.height = 640; if (i > 4) im.loading = 'lazy'; im.src = 'assets/home/' + id + '.jpg';
+    const n = document.createElement('div'); n.className = 'name';
+    if (i === 0) {
+      const t = document.createElement('div'), s = document.createElement('small'), g = document.createElement('span');
+      s.textContent = 'Il gioco di oggi'; g.className = 'go'; t.append(s, title); n.append(t, g);
+    } else n.textContent = title;
+    a.append(im, n); grid.appendChild(a);
+  });
 
-    const cover = document.createElement('div');
-    cover.className = 'cover';
-    cover.textContent = g.emoji;
-    const name = document.createElement('div');
-    name.className = 'name';
-    name.textContent = g.name;
-    card.append(cover, name);
-    grid.appendChild(card);
-
-    // prova le copertine in ordine e usa la prima che esiste
-    const options = [
-      ['assets/home/' + g.id + '.png', ''], ['assets/home/' + g.id + '.jpg', ''],
-      ...(g.sprite ? [[g.sprite, 'sprite']] : []),
-    ];
-    (function tryNext(i) {
-      if (i >= options.length) return;
-      const im = new Image();
-      im.alt = '';
-      im.className = options[i][1];
-      im.onload = () => { cover.textContent = ''; cover.appendChild(im); };
-      im.onerror = () => tryNext(i + 1);
-      im.src = options[i][0];
-    })(0);
-  }
+  // ---------- I palloncini del logo ----------
+  const hero = document.querySelector('.hero');
+  [['#f7b9ee', '#c96eaf', 'left:3%;top:13%;--w:clamp(44px,9vw,92px)'], ['#d9b5ff', '#8f4fd0', 'right:4%;top:10%;--w:clamp(50px,10vw,104px);--d:-3s'],
+   ['#fbe6ad', '#c9a24b', 'right:3%;top:36%;--w:clamp(28px,5vw,56px);--d:-5s'], ['#d9b5ff', '#8f4fd0', 'left:2%;top:42%;--w:clamp(24px,4.4vw,50px);--d:-2s']].forEach(([c1, c2, css], i) => {
+    const b = document.createElement('button');
+    b.className = 'ball'; b.style.cssText = css; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true');
+    b.innerHTML = `<svg viewBox="0 0 100 190"><defs><radialGradient id="g${i}" cx=".34" cy=".28" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".16" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient></defs><path d="M50 124c-6 22 10 30 2 62" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/><path d="M50 2c29 0 46 22 46 50 0 32-26 62-46 64C30 114 4 84 4 52 4 24 21 2 50 2z" fill="url(#g${i})"/><path d="M50 114l-8 11h16z" fill="${c2}"/></svg>`;
+    b.onclick = () => { b.classList.add('pop'); setTimeout(() => b.classList.remove('pop'), 2500); };
+    hero.appendChild(b);
+  });
 
   // ---------- Lingua della voce: vale per tutti i giochi ----------
   const langs = [...document.querySelectorAll('.lang')];
   function current() { let v = null; try { v = localStorage.getItem('franci-voce'); } catch (e) {} return v === null ? 'it-IT' : v; }
-  function mark() { const c = current().slice(0, 2); for (const b of langs) b.classList.toggle('on', c !== '' && b.dataset.lang.slice(0, 2) === c); }
+  function mark() { const c = current().slice(0, 2); for (const b of langs) { const on = c !== '' && b.dataset.lang.slice(0, 2) === c; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } }
   for (const b of langs) b.onclick = () => {
     try { localStorage.setItem('franci-voce', b.dataset.lang); } catch (e) {}
     mark();
     if (b.dataset.lang.startsWith('it') && window.Voce && Voce.play('it', ['n1', 'n2', 'n3'])) { try { speechSynthesis.cancel(); } catch (e) {} return; }
     if (window.Voce) Voce.stop();
-    try {                                          // fa sentire subito in che lingua si giocherà
+    try {
       const u = new SpeechSynthesisUtterance(b.dataset.lang.startsWith('en') ? "Let's play in English! One, two, three!" : 'Giochiamo in italiano! Uno, due, tre!');
       u.lang = b.dataset.lang; speechSynthesis.cancel(); speechSynthesis.speak(u);
     } catch (e) {}
@@ -183,9 +185,7 @@
   mark();
 
   try {
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
-    }
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 })();
 </script>
