@@ -83,6 +83,7 @@
   }
   .lang.on { background: #ffd83a; color: #5a2c00; box-shadow: 0 5px 0 #b98a00; }
   .lang:active { transform: translateY(3px); }
+  .note { margin: 0; max-width: 34em; text-align: center; font-size: 15px; line-height: 1.4; font-weight: 700; color: #4b2a78; }
   .soon { filter: saturate(.45) brightness(.72); }
   .soon::after {
     content: "Presto!"; position: absolute; top: 14px; right: -36px; transform: rotate(35deg);
@@ -110,6 +111,7 @@
     <button class="lang" data-lang="en-GB">🇬🇧 English</button>
   </div>
   <a class="voice" href="voce.html">🎙️ La mia voce</a>
+  <p class="note">La voce italiana dei giochi è creata con l'intelligenza artificiale: non è la registrazione di una persona reale.</p>
 </main>
 
 <script>
@@ -171,6 +173,8 @@
   for (const b of langs) b.onclick = () => {
     try { localStorage.setItem('franci-voce', b.dataset.lang); } catch (e) {}
     mark();
+    if (b.dataset.lang.startsWith('it') && window.Voce && Voce.play('it', ['n1', 'n2', 'n3'])) { try { speechSynthesis.cancel(); } catch (e) {} return; }
+    if (window.Voce) Voce.stop();
     try {                                          // fa sentire subito in che lingua si giocherà
       const u = new SpeechSynthesisUtterance(b.dataset.lang.startsWith('en') ? "Let's play in English! One, two, three!" : 'Giochiamo in italiano! Uno, due, tre!');
       u.lang = b.dataset.lang; speechSynthesis.cancel(); speechSynthesis.speak(u);
@@ -185,6 +189,7 @@
   } catch (e) {}
 })();
 </script>
+<script src="voce.js"></script>
 <script src="conta.js"></script>
 </body>
 </html>

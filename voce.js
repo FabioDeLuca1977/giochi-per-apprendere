@@ -1,5 +1,7 @@
 // Voce registrata: le registrazioni restano solo su questo dispositivo (IndexedDB),
 // non vengono mai caricate online. Usato dai giochi e dalla pagina voce.html.
+// Chi non ha registrazioni sente la voce pubblica (assets/voce/): una voce sintetica
+// inventata, che non appartiene a nessuna persona.
 (() => {
   'use strict';
 
@@ -100,7 +102,8 @@
     if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
     return ac;
   }
-  window.addEventListener('pointerdown', ctx, { capture: true });
+  // sui telefoni l'audio si sblocca solo quando il dito si alza: per questo anche 'click'
+  for (const ev of ['pointerdown', 'click']) window.addEventListener(ev, ctx, { capture: true });
 
   const buffers = new Map();   // "it:n3" -> AudioBuffer
   let playing = [];
@@ -119,16 +122,32 @@
     } catch (e) {}
   })();
 
+  // Voce pubblica: un solo file con tutte le frasi, più l'indice { id: [inizio, lunghezza] }
+  const PUB = 'assets/voce/';
+  let pack = null, packFailed = false;
+  const pubBuffers = new Map();
+  const packReady = (async () => {
+    try {
+      const get = async f => { const r = await fetch(PUB + f); if (!r.ok) throw new Error(f); return r; };
+      const [index, bytes] = await Promise.all([get('it.json').then(r => r.json()), get('it.bin').then(r => r.arrayBuffer())]);
+      pack = { index, bytes };
+    } catch (e) { packFailed = true; }
+  })();
+  async function pubBuffer(id) {
+    if (!pubBuffers.has(id)) {
+      const [from, len] = pack.index[id];
+      pubBuffers.set(id, await ctx().decodeAudioData(pack.bytes.slice(from, from + len)));
+    }
+    return pubBuffers.get(id);
+  }
+
+  let turn = 0;                  // cambia a ogni frase nuova: quelle vecchie ancora in attesa si annullano
   function stop() {
+    turn++;
     for (const s of playing) { try { s.stop(); } catch (e) {} }
     playing = [];
   }
-  // Riproduce i pezzi uno dopo l'altro. Torna false se ne manca anche solo uno.
-  function play(lang, ids) {
-    const list = ids.map(id => buffers.get(lang + ':' + id));
-    if (!list.length || list.some(b => !b) || !ctx()) return false;
-    if (ac.state !== 'running') return false;      // audio non ancora attivo: meglio la voce del telefono che il silenzio
-    stop();
+  function start(list) {
     let t = ac.currentTime + 0.03;
     for (const b of list) {
       const src = ac.createBufferSource();
@@ -136,6 +155,24 @@
       t += b.duration + 0.04;
       playing.push(src);
     }
+  }
+  // Riproduce i pezzi uno dopo l'altro: con le registrazioni di questo dispositivo se ci sono tutte,
+  // altrimenti con la voce pubblica. Torna false se non può: allora parla la voce del telefono.
+  function play(lang, ids) {
+    if (!ids.length || !ctx()) return false;
+    const own = ids.map(id => buffers.get(lang + ':' + id)), mine = own.every(Boolean);
+    if (!mine && (lang !== 'it' || packFailed || (pack && ids.some(id => !pack.index[id])))) return false;
+    if (ac.state !== 'running' && navigator.userActivation && !navigator.userActivation.hasBeenActive) return false;
+    stop();
+    if (mine && ac.state === 'running') { start(own); return true; }
+    const my = turn, asked = Date.now();
+    (async () => {
+      if (ac.state !== 'running') await ac.resume();
+      if (!mine) await packReady;
+      if (!mine && (!pack || ids.some(id => !pack.index[id]))) return;
+      const list = mine ? own : await Promise.all(ids.map(pubBuffer));
+      if (my === turn && Date.now() - asked < 3000) start(list);     // troppo tardi: la frase non serve più
+    })().catch(() => {});
     return true;
   }
 
